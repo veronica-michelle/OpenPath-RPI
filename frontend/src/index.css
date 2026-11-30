@@ -2,20 +2,20 @@
   /* Neutral ground family shares the accent's blue hue at very low chroma —
      a considered cool-gray, not flat gray, the way Google/Apple's own base
      map land color always carries a faint hue rather than true neutral. */
-  --map-ground: oklch(97% 0.006 250);
-  --map-quad: oklch(89% 0.05 146);
-  --map-quad-canopy: oklch(72% 0.09 146);
-  --map-water: oklch(89% 0.045 235);
-  --map-water-edge: oklch(78% 0.075 235);
-  --map-building: oklch(90% 0.014 250);
+  --map-ground: #f2f5f9;
+  --map-quad: #c6e4c7;
+  --map-quad-canopy: #80b483;
+  --map-water: #bfe0f5;
+  --map-water-edge: #88c0e1;
+  --map-building: #d7dfe7;
   --map-path: #ffffff;
-  --map-path-casing: oklch(90% 0.008 250);
-  --map-path-stairs: oklch(80% 0.012 250);
+  --map-path-casing: #dadee3;
+  --map-path-stairs: #b8bec5;
   --map-accent: #1a73e8;
-  --map-accent-soft: rgba(26, 115, 232, 0.12);
-  --map-border: oklch(93% 0.008 250);
-  --map-border-strong: oklch(85% 0.012 250);
-  --map-field: oklch(95% 0.007 250);
+  --map-accent-soft: #e3eefc;
+  --map-border: #e4e8ed;
+  --map-border-strong: #c8ced5;
+  --map-field: #ebeff3;
 
   --pin-idle: #7b8388;
   --pin-transit: #5f6a70;
@@ -24,7 +24,7 @@
 
   --ink: #1f2328;
   --ink-dim: #5f6a70;
-  --ink-faint: #9099a0;
+  --ink-faint: #4f4f59;
   --panel-bg: #ffffff;
 
   --alert: #d93025;
