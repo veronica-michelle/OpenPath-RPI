@@ -80,7 +80,7 @@
 /* Leaflet's own zoom/attribution chrome is replaced by our HUD and hidden
    elsewhere; keep attribution (OSM requires it) but style it into the palette. */
 .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.82) !important;
+  background: D1D1D1 !important;
   color: var(--ink-faint) !important;
   font-size: 10.5px !important;
 }
@@ -101,7 +101,7 @@
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(30, 40, 35, 0.35));
+  filter: drop-shadow(0 2px 2px #0A0E0C);
 }
 
 .pin-icon-svg {
@@ -137,7 +137,7 @@
   border-radius: 50%;
   background: var(--map-accent);
   border: 2px solid #ffffff;
-  filter: drop-shadow(0 1px 2px rgba(26, 90, 58, 0.3));
+  filter: drop-shadow(0 1px 2px #1a5a3a4d);
 }
 
 .entrance-dot-container {
@@ -149,7 +149,7 @@
   height: 14px;
   border-radius: 4px;
   border: 2.5px solid #ffffff;
-  filter: drop-shadow(0 1px 3px rgba(20, 30, 45, 0.4));
+  filter: drop-shadow(0 1px 3px #080C12);
 }
 .entrance-dot-start {
   background: var(--pin-start);
@@ -165,7 +165,7 @@
   border: none !important;
 }
 .nav-puck {
-  filter: drop-shadow(0 2px 4px rgba(26, 115, 232, 0.45));
+  filter: drop-shadow(0 2px 4px #0C3469);
 }
 .nav-puck circle {
   animation: puck-pulse 2s var(--ease-board) infinite;
@@ -200,7 +200,7 @@
   border-radius: 50%;
   background: var(--map-accent);
   border: 3px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(26, 115, 232, 0.45);
+  box-shadow: 0 1px 4px #0C3469;
 }
 
 /* ---------- Compass indicator ---------- */
@@ -217,7 +217,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(30, 35, 40, 0.18), 0 1px 2px rgba(30, 35, 40, 0.12);
+  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
 }
 
 .compass-indicator-label {
@@ -247,7 +247,7 @@
   flex-direction: column;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 2px 6px rgba(30, 35, 40, 0.18), 0 1px 2px rgba(30, 35, 40, 0.12);
+  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
 }
 
 .locate-btn {
@@ -260,7 +260,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(30, 35, 40, 0.18), 0 1px 2px rgba(30, 35, 40, 0.12);
+  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
   transition: background 140ms var(--ease-board), color 140ms var(--ease-board);
 }
 .locate-btn:hover {
@@ -307,7 +307,7 @@
   background: var(--map-accent);
   border-radius: var(--panel-radius);
   padding: 14px 18px;
-  box-shadow: 0 8px 22px rgba(26, 115, 232, 0.35), 0 2px 6px rgba(30, 35, 40, 0.16);
+  box-shadow: 0 8px 22px #092851, 0 2px 6px #050606;
   z-index: 10;
 }
 
@@ -338,7 +338,7 @@
 .instruction-secondary {
   font-size: 14px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.85);
+  color: #D9D9D9;
 }
 
 /* ---------- Control panel ---------- */
@@ -352,7 +352,7 @@
   background: var(--panel-bg);
   border-radius: var(--panel-radius);
   padding: 16px 16px 16px;
-  box-shadow: 0 4px 14px rgba(30, 35, 40, 0.16), 0 1px 3px rgba(30, 35, 40, 0.1);
+  box-shadow: 0 4px 14px #050606, 0 1px 3px #030404;
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -414,7 +414,7 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.4;
-  color: #a02419;
+  color: #9A2312;
   background: var(--alert-soft);
   padding: 9px 11px;
   border-radius: 8px;
@@ -513,7 +513,7 @@
   padding: 6px;
   background: var(--panel-bg);
   border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(30, 35, 40, 0.2), 0 1px 3px rgba(30, 35, 40, 0.1);
+  box-shadow: 0 6px 18px #060708, 0 1px 3px #030404;
   z-index: 20;
 }
 
@@ -581,7 +581,7 @@
 .stairs-chip.is-active {
   background: var(--map-accent-soft);
   color: var(--map-accent);
-  border-color: rgba(26, 115, 232, 0.28);
+  border-color: #072041;
 }
 
 /* ---------- Entrance picker ---------- */
@@ -625,7 +625,7 @@
 .entrance-chip.is-active {
   background: var(--map-accent-soft);
   color: var(--map-accent);
-  border-color: rgba(26, 115, 232, 0.28);
+  border-color: #072041;
 }
 
 /* ---------- Route summary ---------- */
@@ -639,7 +639,7 @@
   background: var(--panel-bg);
   border-radius: 20px;
   padding: 24px 28px;
-  box-shadow: 0 8px 26px rgba(30, 35, 40, 0.2), 0 2px 6px rgba(30, 35, 40, 0.12);
+  box-shadow: 0 8px 26px #060708, 0 2px 6px #040405;
   z-index: 10;
   display: flex;
   flex-direction: column;

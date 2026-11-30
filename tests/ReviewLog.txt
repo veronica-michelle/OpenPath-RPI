@@ -95,7 +95,7 @@ conclusion. I won't be able to create ConceptualTests in advance without
 it.
 
 Log 5 - 11/30/2026: Fixing Color Contrast on Website
-- All colors converted to a hex6 value
+- All colors in index and App.css converted to a hex6 value
 - OpenPath Title: valid
 - Subtitle: valid
 - Button colors(blue and red): valid
