@@ -101,7 +101,7 @@
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px #0A0E0C);
+  filter: drop-shadow(0 2px 2px #1e282359);
 }
 
 .pin-icon-svg {
@@ -149,7 +149,7 @@
   height: 14px;
   border-radius: 4px;
   border: 2.5px solid #ffffff;
-  filter: drop-shadow(0 1px 3px #080C12);
+  filter: drop-shadow(0 1px 3px #141e2d66);
 }
 .entrance-dot-start {
   background: var(--pin-start);
@@ -165,7 +165,7 @@
   border: none !important;
 }
 .nav-puck {
-  filter: drop-shadow(0 2px 4px #0C3469);
+  filter: drop-shadow(0 2px 4px #1a73e873);
 }
 .nav-puck circle {
   animation: puck-pulse 2s var(--ease-board) infinite;
@@ -200,7 +200,7 @@
   border-radius: 50%;
   background: var(--map-accent);
   border: 3px solid #ffffff;
-  box-shadow: 0 1px 4px #0C3469;
+  box-shadow: 0 1px 4px #1a73e873;
 }
 
 /* ---------- Compass indicator ---------- */
@@ -217,7 +217,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
+  box-shadow: 0 2px 6px #1e23282e, 0 1px 2px #1e23281f;
 }
 
 .compass-indicator-label {
@@ -247,7 +247,7 @@
   flex-direction: column;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
+  box-shadow: 0 2px 6px #1e23282e, 0 1px 2px #1e23281f;
 }
 
 .locate-btn {
@@ -260,7 +260,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px #050607, 0 1px 2px #040405;
+  box-shadow: 0 2px 6px #1e23282e, 0 1px 2px #1e23281f;
   transition: background 140ms var(--ease-board), color 140ms var(--ease-board);
 }
 .locate-btn:hover {
@@ -307,7 +307,7 @@
   background: var(--map-accent);
   border-radius: var(--panel-radius);
   padding: 14px 18px;
-  box-shadow: 0 8px 22px #092851, 0 2px 6px #050606;
+  box-shadow: 0 8px 22px #1a73e859, 0 2px 6px #1e232829;
   z-index: 10;
 }
 
@@ -338,7 +338,7 @@
 .instruction-secondary {
   font-size: 14px;
   font-weight: 500;
-  color: #D9D9D9;
+  color: #ffffffd9;
 }
 
 /* ---------- Control panel ---------- */
@@ -352,7 +352,7 @@
   background: var(--panel-bg);
   border-radius: var(--panel-radius);
   padding: 16px 16px 16px;
-  box-shadow: 0 4px 14px #050606, 0 1px 3px #030404;
+  box-shadow: 0 4px 14px #1e232829, 0 1px 3px #1e23281a;
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -473,7 +473,7 @@
   color: var(--ink-faint);
 }
 .search-input:focus {
-  background: #ffffff;
+  background: #ffffffd1;
   border-color: var(--map-accent);
 }
 
@@ -513,7 +513,7 @@
   padding: 6px;
   background: var(--panel-bg);
   border-radius: 10px;
-  box-shadow: 0 6px 18px #060708, 0 1px 3px #030404;
+  box-shadow: 0 6px 18px #1e232833, 0 1px 3px #1e23281a;
   z-index: 20;
 }
 
@@ -581,7 +581,7 @@
 .stairs-chip.is-active {
   background: var(--map-accent-soft);
   color: var(--map-accent);
-  border-color: #072041;
+  border-color: #1a73e847;
 }
 
 /* ---------- Entrance picker ---------- */
@@ -625,7 +625,7 @@
 .entrance-chip.is-active {
   background: var(--map-accent-soft);
   color: var(--map-accent);
-  border-color: #072041;
+  border-color: #1a73e847;
 }
 
 /* ---------- Route summary ---------- */
@@ -639,7 +639,7 @@
   background: var(--panel-bg);
   border-radius: 20px;
   padding: 24px 28px;
-  box-shadow: 0 8px 26px #060708, 0 2px 6px #040405;
+  box-shadow: 0 8px 26px #1e232833, 0 2px 6px #1e23281f;
   z-index: 10;
   display: flex;
   flex-direction: column;

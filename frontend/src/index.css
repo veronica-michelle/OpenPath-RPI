@@ -2,33 +2,33 @@
   /* Neutral ground family shares the accent's blue hue at very low chroma —
      a considered cool-gray, not flat gray, the way Google/Apple's own base
      map land color always carries a faint hue rather than true neutral. */
-  --map-ground: #f2f5f9;
-  --map-quad: #c6e4c7;
-  --map-quad-canopy: #80b483;
-  --map-water: #bfe0f5;
-  --map-water-edge: #88c0e1;
-  --map-building: #d7dfe7;
+  --map-ground: #f2f5f9ff;
+  --map-quad: #c6e4c7ff;
+  --map-quad-canopy: #80b483ff;
+  --map-water: #bfe0f5ff;
+  --map-water-edge: #88c0e1ff;
+  --map-building: #d7dfe7ff;
   --map-path: #ffffff;
-  --map-path-casing: #dadee3;
-  --map-path-stairs: #b8bec5;
-  --map-accent: #1a73e8;
-  --map-accent-soft: #e3eefc;
-  --map-border: #e4e8ed;
-  --map-border-strong: #c8ced5;
-  --map-field: #ebeff3;
+  --map-path-casing: #dadee3ff;
+  --map-path-stairs: #b8bec5ff;
+  --map-accent: #1568d5;
+  --map-accent-soft: #1a73e81f;
+  --map-border: #e4e8edff;
+  --map-border-strong: #c8ced5ff;
+  --map-field: #ebeff3ff;
 
-  --pin-idle: #7b8388;
-  --pin-transit: #5f6a70;
+  --pin-idle: #7b8388ff;
+  --pin-transit: #5f6a70ff;
   --pin-start: var(--map-accent);
-  --pin-end: #d93025;
+  --pin-end: #d93025ff;
 
-  --ink: #1f2328;
-  --ink-dim: #5f6a70;
-  --ink-faint: #4f4f59;
-  --panel-bg: #ffffff;
+  --ink: #1f2328ff;
+  --ink-dim: #5f6a70ff;
+  --ink-faint: #4f4f59ff;
+  --panel-bg: #ffffffff;
 
-  --alert: #d93025;
-  --alert-soft: #fdecea;
+  --alert: #d93025ff;
+  --alert-soft: #fdeceaff;
 
   --font-ui: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
