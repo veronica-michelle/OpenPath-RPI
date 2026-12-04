@@ -127,3 +127,23 @@ describe('RouteSummary while tracking live', () => {
     expect(screen.getByText(/Elevation: 13 ft/)).toBeTruthy();
   });
 });
+
+describe('RouteSummary stairs badge', () => {
+  it('marks a route with no stairs as step-free', () => {
+    setup({ route: { ...route, usedStairs: false } });
+    expect(screen.getByText('Step-free route')).toBeTruthy();
+    expect(screen.queryByText('Includes stairs')).toBeNull();
+  });
+
+  it('warns when the route includes stairs', () => {
+    setup({ route: { ...route, usedStairs: true } });
+    expect(screen.getByText('Includes stairs')).toBeTruthy();
+    expect(screen.queryByText('Step-free route')).toBeNull();
+  });
+
+  it('claims nothing when the server does not say', () => {
+    setup();
+    expect(screen.queryByText('Step-free route')).toBeNull();
+    expect(screen.queryByText('Includes stairs')).toBeNull();
+  });
+});

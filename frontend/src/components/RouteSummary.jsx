@@ -1,5 +1,24 @@
 import { formatDistance } from '../utils/metrics.js';
 
+// Says plainly whether the route has stairs on it. The backend reports
+// usedStairs for every route; if it is missing we say nothing rather than
+// imply the route is step-free.
+function StairsBadge({ usedStairs }) {
+  if (typeof usedStairs !== 'boolean') return null;
+  return (
+    <div className={`route-summary-badge ${usedStairs ? 'has-stairs' : 'is-step-free'}`}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {usedStairs ? (
+          <path d="M5 18v-3h4v-3h4V9h4V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d="m5 12 5 5 9-10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+      </svg>
+      {usedStairs ? 'Includes stairs' : 'Step-free route'}
+    </div>
+  );
+}
+
 export default function RouteSummary({
   route,
   startName,
@@ -45,6 +64,7 @@ export default function RouteSummary({
           Elevation: {Math.round(route.elevationGainFt)} ft{route.steepness ? ` (${route.steepness})` : ''}
         </div>
       )}
+      <StairsBadge usedStairs={route.usedStairs} />
       {directions.length > 0 && (
         <details className="route-directions">
           <summary>Written directions</summary>
