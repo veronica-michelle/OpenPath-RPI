@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchMap, fetchRoute } from './api/client.js';
 import useGeolocation from './hooks/useGeolocation.js';
+import useStoredBoolean from './hooks/useStoredBoolean.js';
 import BoardMap from './components/BoardMap.jsx';
 import CompassIndicator from './components/CompassIndicator.jsx';
 import ControlPanel from './components/ControlPanel.jsx';
@@ -16,7 +17,7 @@ export default function App() {
   const [endId, setEndId] = useState(null);
   const [startEntranceId, setStartEntranceId] = useState(null);
   const [endEntranceId, setEndEntranceId] = useState(null);
-  const [avoidStairs, setAvoidStairs] = useState(false);
+  const [avoidStairs, setAvoidStairs] = useStoredBoolean('openpath-avoid-stairs', false);
   const [routeResult, setRouteResult] = useState(null);
   const [routeFailure, setRouteFailure] = useState(null);
   const [navigating, setNavigating] = useState(false);
