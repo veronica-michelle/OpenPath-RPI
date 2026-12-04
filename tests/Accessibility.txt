@@ -60,6 +60,6 @@ titled "Optional Items".
    in inches (gradient = 0.25). 
 ----------------------------------------------------------------------------------
 Proper documentation will be required on how we account for disabilities.
-----------------------------Optional Items----------------------------------------
+----------------------------Optional Items---------------------------------------------
 *3. An audio transcription summarizing the current route displayed to the user by
    our program.
