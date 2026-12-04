@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchMap, fetchRoute } from './api/client.js';
 import useGeolocation from './hooks/useGeolocation.js';
 import useStoredBoolean from './hooks/useStoredBoolean.js';
+import { routeAnnouncement } from './utils/announce.js';
 import { buildRouteSearch, parseRouteParams } from './utils/routeUrl.js';
 import BoardMap from './components/BoardMap.jsx';
 import CompassIndicator from './components/CompassIndicator.jsx';
@@ -181,14 +182,11 @@ export default function App() {
   }
 
   const noRouteWarning = Boolean(startId && endId && !sameBuilding && routeNotFound);
-  const routeAnnouncement = route
-    ? `Route found from ${start?.name} to ${end?.name}. ${Math.round(route.distanceFt)} feet. ${route.accessibility_notes?.join(' ') ?? ''}`
-    : '';
 
   return (
     <div className="app-shell">
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-        {routeAnnouncement}
+        {routeAnnouncement(route, start?.name, end?.name)}
       </div>
       <BoardMap
         route={route}
