@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchMap, fetchRoute } from './api/client.js';
 import useGeolocation from './hooks/useGeolocation.js';
 import useStoredBoolean from './hooks/useStoredBoolean.js';
+import { buildRouteSearch, parseRouteParams } from './utils/routeUrl.js';
 import BoardMap from './components/BoardMap.jsx';
 import CompassIndicator from './components/CompassIndicator.jsx';
 import ControlPanel from './components/ControlPanel.jsx';
@@ -34,13 +35,38 @@ export default function App() {
           throw new Error('The map data response is incomplete.');
         }
         if (!data.nodes.length) throw new Error('No campus map locations are available yet.');
+        // Restore a route from a shared link before the map first renders.
+        const places = data.nodes.filter((node) => node.type === 'location' || node.type === 'entrance');
+        const linked = parseRouteParams(window.location.search, places);
+        if (linked.start.id) {
+          setStartId(linked.start.id);
+          setStartEntranceId(linked.start.entranceId);
+        }
+        if (linked.end.id) {
+          setEndId(linked.end.id);
+          setEndEntranceId(linked.end.entranceId);
+        }
+        if (linked.avoidStairs) setAvoidStairs(true);
         setMapData(data);
       })
       .catch((error) => {
         if (error.name !== 'AbortError') setMapError(error.message);
       });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, setAvoidStairs]);
+
+  // Keep the address bar in step with the chosen route so it can be shared.
+  // Waits for the map so an empty first render never wipes a linked route.
+  useEffect(() => {
+    if (!mapData) return;
+    const search = buildRouteSearch(
+      { startId, startEntranceId, endId, endEntranceId, avoidStairs },
+      window.location.search,
+    );
+    if (search !== window.location.search) {
+      window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`);
+    }
+  }, [mapData, startId, startEntranceId, endId, endEntranceId, avoidStairs]);
 
   const buildings = useMemo(
     () => (mapData?.nodes ?? []).filter((node) => node.type === 'location' || node.type === 'entrance'),
