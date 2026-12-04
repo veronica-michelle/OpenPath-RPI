@@ -93,3 +93,14 @@ from "avoid steep hills"? Will we be able to toggle multiple "avoid"
 buttons at once? We need to discuss this soon and write down our
 conclusion. I won't be able to create ConceptualTests in advance without
 it.
+
+Log 5 - 11/30/2026: Fixing Color Contrast on Website
+- All oklch/rgba colors in index and App.css converted to a hex8 value
+- OpenPath Title: valid
+- Subtitle: valid
+- Button colors(blue and red): valid
+- stairs-chip: valid
+- stairs-chip.is-active: valid
+- locate button: valid
+- zoom buttons: valid
+- map colors: discuss with team
