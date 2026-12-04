@@ -147,3 +147,20 @@ describe('RouteSummary stairs badge', () => {
     expect(screen.queryByText('Includes stairs')).toBeNull();
   });
 });
+
+describe('RouteSummary written directions', () => {
+  const withSteps = {
+    ...route,
+    maneuvers: [
+      { type: 'turn', direction: 'left', magnitude: null, atDistance: 200 },
+      { type: 'arrive', atDistance: 500 },
+    ],
+  };
+
+  it('gives each step the distance since the previous one', () => {
+    setup({ route: withSteps, startName: 'Carnegie Building' });
+    expect(screen.getByText('Start at Carnegie Building.')).toBeTruthy();
+    expect(screen.getByText('After 200 ft, turn left.')).toBeTruthy();
+    expect(screen.getByText('After 300 ft, arrive at Lally Hall.')).toBeTruthy();
+  });
+});

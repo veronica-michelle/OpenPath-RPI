@@ -1,4 +1,5 @@
 import { formatDistance } from '../utils/metrics.js';
+import { describeSteps } from '../utils/navigation.js';
 
 // Says plainly whether the route has stairs on it. The backend reports
 // usedStairs for every route; if it is missing we say nothing rather than
@@ -38,9 +39,8 @@ export default function RouteSummary({
   const directions = maneuvers.length
     ? [
         `Start at ${startName ?? 'the selected entrance'}.`,
-        ...maneuvers.map((step) => step.type === 'arrive'
-          ? `After ${formatDistance(step.atDistance)}, arrive at ${destinationName ?? 'the destination'}.`
-          : `After ${formatDistance(step.atDistance)}, turn ${step.magnitude ? `${step.magnitude} ` : ''}${step.direction}.`),
+        ...describeSteps(maneuvers, destinationName)
+          .map((step) => `After ${formatDistance(step.legFt)}, ${step.action}.`),
       ]
     : route.directions ?? [];
 
