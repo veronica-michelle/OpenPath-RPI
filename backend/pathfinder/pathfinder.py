@@ -74,11 +74,6 @@ def corddif(lat1,long1,lat2,long2):
 
     return final
 
-def findword(word,wordarray):
-
-    return word
-
-
 def noneinlist(name,lister):
     for thing in lister:
         if(thing == name):
@@ -134,24 +129,21 @@ def findnode(curname,nextarray,nodearray,helperlist,allconnections,invalid, desi
 # THE CODE STARTS HERE FUCK FACE
 
 
+
+
+
 # put stuff below here
-G = nx.Graph()
-
-allnodes = {}
-
-allconnections = {}
-
-wordarray = {} # put all node names in here, so it can be used with a spell check later on
 
 
 
 
+G = nx.Graph() # this is the whole graph, like where all of the nodes and connections and other things do there node connection things
 
-sharednames = {}
-sharednameschecker = {}
+allnodes = {} # this is a map of all of the nodes, sorted by there ID; basically you put in a nodes ID, and then you can find the node and information in this map
 
+allconnections = {} # this is the same thing as the allnodes map, but for connections
 
-fp = open("loctest1.json")
+fp = open(input("put location file json here: ")) # for testing just replace this with "loctest1.json"
 
 finder = ("id","name","lat","long","type")
 finderadds = ('":"', '":"', '":',  '":', '":"')
@@ -159,6 +151,12 @@ finderadds = ('":"', '":"', '":',  '":', '":"')
 # it would be 'thing' and '": "'
 i = 0
 
+
+
+
+
+# how this works is that goes through the entire file line by line, and then uses the process created above related to finding words in a json file to find key information using the parmaeters described below.
+# when its gets all of the information, it adds all of these information to the node class type, and also makes a node on the graph with the node id
 for line in fp:
 
     # makes a list of all of the necesary information
@@ -180,15 +178,18 @@ for line in fp:
     if(i == len(finder)):
         # uses information in list to make node
         final = Node(helper[0],helper[1],float(helper[2]),float(helper[3]),helper[4])
-        allnodes[helper[0]] = final # stores it by id to allow for easy finding for inputing somthing
 
 
-        G.add_node(helper[0]) # this uses the name of the node as the identifier instead of the ID
+        allnodes[helper[0]] = final # stores it by id
+        G.add_node(helper[0]) # this uses the id of the ndoe to add it to the graph
+        # these work in tandem, you use the graph to find nodes of certain ids (like nodes connected to a certain point), and then search those ids on the map to find all of the information
+        # were doing it like this, because i am unsure how to store informatation dirrectly on the nodes themselves, and this just allows for easy access of the information without needing to search through the nodes
+
 
     i = 0
 
 
-fp2 = open("pathtest1.json")
+fp2 = open(input("put connection file json here: ")) # for testing purposes use "pathtest1.json"
 
 finder = ("id","from","to","dist","type")
 finderadds = ('":"', '":"', '":"',  '":', '":"')
@@ -213,10 +214,22 @@ for line in fp2:
         allconnections[helper[1]+helper[2]] = final
         allconnections[helper[2]+helper[1]] = final
 
-        G.add_edge(helper[1],helper[2]) # connects nodes based off of names
+        G.add_edge(helper[1],helper[2]) # connects nodes based off of ids, because thats how the nodes are leabeld in the graph
 
-        #print(list(G.adj[helper[1]]))
+        # this works simaller to the node creation process, but instead of storing the connection by ids, we store by ids of both nodes twice.
+        # this is because the connections themselves cant really have information dirrectly stored with them
+        # so this is a work around that allows you to access the information you want to get, but with the information you would already have access to.
+
     i = 0
+
+
+
+
+
+
+# a rough explanation of how the path finding algorythm works is as follows:
+    # first you give a starting ID, and a ending name.
+
 
 
 current = "NULL"
@@ -228,16 +241,24 @@ start = "NULL"
 endname = "NULL"
 
 
-pathtaken = []
-forbiddennodes = []
+pathtaken = [] # the list of the current nodes it has been to for printing purposes
+
+
+forbiddennodes = [] # this is to store all nodes it was to in previouse interations
+# maybe in the future, make a profile system that stores these dead end by default for specific people
 
 
 
 #start = input("where are you? ")
 #end = input("where do you want to go? ")
 
-start = "node-a"
-end =  "Node H"
+start = input("put starting node id here: ") # you put the id here
+# hpoefully in the future it will read this from a text file thats made from the frontend part
+
+
+end =  input("put end position name here (not node id, the name of it): ")
+# same comment, hopefully in the future you can remake this to take a thing from the front end, like a text file or something that could then be processed
+
 invalid = {}
 invalid[0] = "construction"
 
