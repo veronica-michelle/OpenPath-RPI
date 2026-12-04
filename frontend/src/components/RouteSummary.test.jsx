@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RouteSummary from './RouteSummary.jsx';
 
 // Fixed output so the tests don't depend on how distances are formatted.
@@ -162,5 +162,28 @@ describe('RouteSummary written directions', () => {
     expect(screen.getByText('Start at Carnegie Building.')).toBeTruthy();
     expect(screen.getByText('After 200 ft, turn left.')).toBeTruthy();
     expect(screen.getByText('After 300 ft, arrive at Lally Hall.')).toBeTruthy();
+  });
+});
+
+describe('RouteSummary copy link', () => {
+  it('copies the current page URL', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Link copied' })).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+  });
+
+  it('says so when the clipboard is unavailable', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Could not copy' })).toBeTruthy());
+  });
+
+  it('is hidden while navigating', () => {
+    setup({ navigating: true });
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
   });
 });

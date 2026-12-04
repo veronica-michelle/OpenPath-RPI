@@ -792,6 +792,39 @@
   color: var(--alert);
 }
 
+.route-summary-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.route-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  background: var(--map-field);
+  border: none;
+  border-radius: 999px;
+  padding: 5px 12px 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  transition: background 160ms var(--ease-board), color 160ms var(--ease-board);
+}
+.route-share:hover {
+  color: var(--ink);
+}
+.route-share.is-copied {
+  background: var(--accessible-soft);
+  color: var(--accessible);
+}
+.route-share.is-failed {
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 640px) {
