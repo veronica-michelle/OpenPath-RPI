@@ -81,3 +81,6 @@ data before using the app for navigation.
 5. Push the branch to GitHub.
 6. Open a pull request.
 7. Do not merge your own pull request unless the Project Lead approves it.
+
+# Getting Started:
+To see further details for getting started as a contributor, please read [**Getting_Started**.md](./Getting_Started.md).
