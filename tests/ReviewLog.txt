@@ -103,4 +103,22 @@ Log 5 - 11/30/2026: Fixing Color Contrast on Website
 - stairs-chip.is-active: valid
 - locate button: valid
 - zoom buttons: valid
+- control-panel-warning: valid (7:1; WCAG AAA, highest level)
 - map colors: discuss with team
+
+Log 6 - 12/8/2026: Looking at Color Contrast in Dark Mode
+While I was reviewing the website's color, a Dark Mode had been added
+without my knowledge. So this will be my review of the current Dark
+Mode's colors, and whether or not they fit our guidelines.
+Key: valid/invalid (contrast ratio; what standards are met)
+- OpenPath Title: valid (7.49:1; WCAG AAA, highest level)
+- Subtitle: valid (6.16:1; WCAG AA, the standard)
+- Button colors(blue and red): valid (4.53:1; WCAG AA)
+- stairs-chip: valid (5.63:1; WCAG AA)
+- stairs-chip.is-active: valid (5.2:1; WCAG AA)
+- locate button: valid (6.16:1; WCAG AA) (Side note: locate button and the zoom button colors should be identical @ 8.2:1)
+- zoom buttons: valid (8.2:1; WCAG AAA)
+- control-panel-warning: invalid (1.86:1; fails all); switch to #F28B82 (6.25:1; WCAG AA)
+- map colors: discuss with team
+    - built-in building names(not pin titles): invalid (3.85:1; fails normal text)
+    - darker grass to blackish(beige in light mode, walkable but not path?): invalid (1.29:1; fails all)
