@@ -2,38 +2,38 @@
   /* Neutral ground family shares the accent's blue hue at very low chroma —
      a considered cool-gray, not flat gray, the way Google/Apple's own base
      map land color always carries a faint hue rather than true neutral. */
-  --map-ground: oklch(97% 0.006 250);
-  --map-quad: oklch(89% 0.05 146);
-  --map-quad-canopy: oklch(72% 0.09 146);
-  --map-water: oklch(89% 0.045 235);
-  --map-water-edge: oklch(78% 0.075 235);
-  --map-building: oklch(90% 0.014 250);
+  --map-ground: #f2f5f9ff;
+  --map-quad: #c6e4c7ff;
+  --map-quad-canopy: #80b483ff;
+  --map-water: #bfe0f5ff;
+  --map-water-edge: #88c0e1ff;
+  --map-building: #d7dfe7ff;
   --map-path: #ffffff;
-  --map-path-casing: oklch(90% 0.008 250);
-  --map-path-stairs: oklch(80% 0.012 250);
-  --map-accent: #1a73e8;
-  --map-accent-soft: rgba(26, 115, 232, 0.12);
-  --map-border: oklch(93% 0.008 250);
-  --map-border-strong: oklch(85% 0.012 250);
-  --map-field: oklch(95% 0.007 250);
+  --map-path-casing: #dadee3ff;
+  --map-path-stairs: #b8bec5ff;
+  --map-accent: #1568d5;
+  --map-accent-soft: #1a73e81f;
+  --map-border: #e4e8edff;
+  --map-border-strong: #c8ced5ff;
+  --map-field: #ebeff3ff;
 
-  --pin-idle: #7b8388;
-  --pin-transit: #5f6a70;
+  --pin-idle: #7b8388ff;
+  --pin-transit: #5f6a70ff;
   --pin-start: var(--map-accent);
-  --pin-end: #d93025;
+  --pin-end: #d93025ff;
 
-  --ink: #1f2328;
-  --ink-dim: #5f6a70;
-  --ink-faint: #9099a0;
-  --panel-bg: #ffffff;
+  --ink: #1f2328ff;
+  --ink-dim: #5f6a70ff;
+  --ink-faint: #4f4f59ff;
+  --panel-bg: #ffffffff;
   --on-accent: #ffffff;
   --field-border: transparent;
   --label-halo: #ffffff;
 
-  --alert: #d93025;
-  --alert-soft: #fdecea;
-  --accessible: oklch(48% 0.15 146);
-  --accessible-soft: oklch(93% 0.045 146);
+  --alert: #d93025ff;
+  --alert-soft: #fdeceaff;
+  --accessible: #00721fff;
+  --accessible-soft: #d6f1d6ff;
 
   --font-ui: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -100,20 +100,20 @@ button {
 
 :root[data-theme='dark'] {
   --accessible: #91d6a2;
-  --map-ground: oklch(20% 0.01 250);
-  --map-quad: oklch(32% 0.05 146);
-  --map-quad-canopy: oklch(40% 0.07 146);
-  --map-water: oklch(30% 0.05 235);
-  --map-water-edge: oklch(40% 0.07 235);
-  --map-building: oklch(28% 0.012 250);
-  --map-path: #3a4046;
-  --map-path-casing: oklch(24% 0.01 250);
-  --map-path-stairs: oklch(60% 0.012 250);
-  --map-accent: #8ab4f8;
-  --map-accent-soft: rgba(138, 180, 248, 0.18);
-  --map-border: oklch(30% 0.01 250);
-  --map-border-strong: oklch(40% 0.012 250);
-  --map-field: oklch(36% 0.012 250);
+  --map-ground: #13161aff;
+  --map-quad: #213a23ff;
+  --map-quad-canopy: #2d5230ff;
+  --map-water: #103243ff;
+  --map-water-edge: #1a4d68ff;
+  --map-building: #25292fff;
+  --map-path: #3a4046ff;
+  --map-path-casing: #1c2024ff;
+  --map-path-stairs: #7b8187ff;
+  --map-accent: #8ab4f8ff;
+  --map-accent-soft: #8ab4f82e;
+  --map-border: #2a2e33;
+  --map-border-strong: #43484eff;
+  --map-field: #383e43ff;
   --field-border: transparent;
 
   --pin-idle: #8d969c;
