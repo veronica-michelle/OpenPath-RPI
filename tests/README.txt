@@ -31,3 +31,29 @@ on coordinates to facilitate direct paths quicker than the standard dijkstra's a
 Keep this in mind when deciding what is a valid test to offer up.
 As of right now, the goal is to facilitate integration of the pathfinding algorithm with
 the backend, so be prepared to ensure effective communication between those two groups.
+As another note, the light/dark mode toggle is not aligned with the compass, making it
+stick out on the UI. Fixing this would be very helpful to the aesthetic appeal of the
+website.
+
+If more issues appear with the pathfinding, I would recommend testing whether Nodes(id:
+"N###" in locations) are acting the same as locations. Nodes are meant to represent
+locations on the map that aren't named buildings, such as a sidewalk or intersection.
+They should be the bulk of the pathfinding system, and a large amount of them with even
+more paths between them would be needed to create the appearance of a curve on the
+frontend display. It is important that situations such as a 4-way intersection work
+properly, and can direct people to locations on any side of the intersection. Create 
+more tests taking advantage of the fact that nodes can branch out in multiple ways. We
+also haven't yet incorporated door buttons into the testing data, and presumably the
+pathfinding, so discuss with the team on whether automated door buttons is a worthwhile
+investment.
+
+For the frontend, we have an issue with the map's color pallete where nobody can
+identify how to change the colors of the underlying leaflet map that the website uses.
+If anybody on the frontend has leaflet experience, get them on the job *immediately*.
+In the meantime, I will log what I can gather. 
+Key: --Variable: purpose
+--map-accent: Title, compass N, start location dot, about page link, highlighted path
+--pin-idle: Color of the pin used in frontend/favicon.svg
+--pin-start: dot next to the start location input
+--ink-dim: location marker names, avoid stairs button(off), swap button(off), zoom buttons
+--label-halo: The outline of the names attached to each location marker
