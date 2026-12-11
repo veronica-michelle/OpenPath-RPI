@@ -1,4 +1,12 @@
+"""
+Add OpenStreetMap walkways inside the campus areas to locations.json and paths.json.
+
+Run from backend/:
+    python -m locations.osm_import ../data/rpi_map.kml ../data/locations.json ../data/paths.json
+"""
+
 import argparse
+import heapq
 import json
 import math
 import re
@@ -6,7 +14,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ETG
 from pathlib import Path
 
 from .edge_calculator import measure_edge
@@ -151,11 +159,117 @@ def simplify(points, tolerance=SIMPLIFY_TOLERANCE_M, first=0, last=None):
     return simplify(points, tolerance, first, split)[:-1] + simplify(points, tolerance, split, last)
 
 
+def is_walkable_road(tags):
+    """Streets a pedestrian may walk along when no separate sidewalk is mapped."""
+    if tags.get("highway") in {"motorway", "motorway_link", "trunk", "trunk_link"}:
+        return False
+    if tags.get("foot") == "no" or tags.get("sidewalk") == "no" and tags.get("foot") is None:
+        return False
+    if tags.get("access") in {"no", "private"} and tags.get("foot") not in FOOT_ALLOWED:
+        return False
+    return "highway" in tags and tags.get("area") != "yes"
+
+
+def _groups(runs):
+    """Connected groups of OSM node ids formed by the runs, largest first."""
+    neighbors = {}
+    for _, run in runs:
+        for a, b in zip(run, run[1:]):
+            neighbors.setdefault(a, set()).add(b)
+            neighbors.setdefault(b, set()).add(a)
+    groups, seen = [], set()
+    for start in neighbors:
+        if start in seen:
+            continue
+        group, stack = set(), [start]
+        while stack:
+            current = stack.pop()
+            if current not in group:
+                group.add(current)
+                stack.extend(neighbors[current] - group)
+        seen |= group
+        groups.append(group)
+    return sorted(groups, key=len, reverse=True)
+
+
+def _shortest_link(start_nodes, goal_nodes, graph, coords, limit_m):
+    """Dijkstra from a group to the main network; returns (nodes, tags per step) or None.
+
+    Walkways cost their length; streets cost three times their length, so a
+    sidewalk is always preferred when one exists.
+    """
+    best = {node: 0.0 for node in start_nodes}
+    previous = {}
+    queue = [(0.0, node) for node in start_nodes]
+    heapq.heapify(queue)
+    while queue:
+        cost, node = heapq.heappop(queue)
+        if cost > best.get(node, math.inf) or cost > limit_m * 3:
+            continue
+        if node in goal_nodes:
+            nodes, step_tags = [node], []
+            while nodes[-1] in previous:
+                parent, tags = previous[nodes[-1]]
+                nodes.append(parent)
+                step_tags.append(tags)
+            return nodes[::-1], step_tags[::-1]
+        for neighbor, tags, is_road in graph.get(node, ()):
+            step = haversine_meters(*coords[node], *coords[neighbor]) * (3 if is_road else 1)
+            if cost + step < best.get(neighbor, math.inf):
+                best[neighbor] = cost + step
+                previous[neighbor] = (node, tags)
+                heapq.heappush(queue, (cost + step, neighbor))
+    return None
+
+
+def _connect(runs, osm, coords, limit_m=400):
+    """Join cut-off groups to the largest one along the shortest real OSM way."""
+    graph = {}
+    for way in osm["elements"]:
+        tags = way.get("tags", {})
+        if way["type"] != "way":
+            continue
+        walkway = is_walkway(tags)
+        if not walkway and not is_walkable_road(tags):
+            continue
+        nodes = [node_id for node_id in way["nodes"] if node_id in coords]
+        for a, b in zip(nodes, nodes[1:]):
+            graph.setdefault(a, []).append((b, tags, not walkway))
+            graph.setdefault(b, []).append((a, tags, not walkway))
+
+    groups = _groups(runs)
+    if not groups:
+        return runs
+    main = set(groups[0])
+    for group in groups[1:]:
+        if group & main:
+            continue
+        link = _shortest_link(group, main, graph, coords, limit_m)
+        if link is None:
+            continue
+        nodes, step_tags = link
+        if len(nodes) > 1:
+            # One run per stretch of the same OSM way, so its tags set the edge features.
+            current = [nodes[0]]
+            for index, tags in enumerate(step_tags):
+                if index and tags is not step_tags[index - 1]:
+                    runs.append((step_tags[index - 1], current))
+                    current = [nodes[index]]
+                current.append(nodes[index + 1])
+            runs.append((step_tags[-1], current))
+        main |= group | set(nodes)
+    # Stubs that no OSM way connects (such as a few meters of footway against a
+    # building wall) would only be unreachable points, so they are left out.
+    return [(tags, run) for tags, run in runs if run[0] in main]
+
+
 def build_network(osm, areas):
     """Turn OSM ways into ([osm node ids], [edge dicts with OSM endpoints]).
 
     A way segment is kept when either end lies inside an area, so walkways that
-    cross the boundary between two neighbouring areas stay connected. Disconnected groups are retained for now.
+    cross the boundary between two neighbouring areas stay connected. Pieces cut
+    off from the rest are then joined along the shortest OSM way, which may be a
+    street without a mapped sidewalk or a walkway just outside the areas.
     """
     coords = {
         element["id"]: (element["lat"], element["lon"])
@@ -184,6 +298,7 @@ def build_network(osm, areas):
                 current = []
         if current:
             runs.append((way["tags"], current))
+    runs = _connect(runs, osm, coords)
 
     # Points that must stay: ends of each run and every point shared by two runs.
     uses = {}
