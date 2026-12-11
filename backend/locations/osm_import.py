@@ -14,7 +14,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ETG
 from pathlib import Path
 
 from .edge_calculator import measure_edge
