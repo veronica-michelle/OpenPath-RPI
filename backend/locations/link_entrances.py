@@ -1,17 +1,4 @@
-"""Connect each building entrance to the nearest point on the walkway network.
-
-Run from backend/:  python -m locations.link_entrances [locations.json paths.json] [--max 15]
-
-The walkway network is the largest connected group of path points (the one the
-validator calls "campus"). Every entrance that is not already part of it gets one
-explicit edge in paths.json to its nearest path point in that group, as long as the
-point is within --max meters; farther entrances are listed for a person to link.
-Linked entrances are skipped, so running it again adds nothing new.
-
-The new edges use the data/README.md defaults: paved, stairs, ramp and closed are
-false. Stairs or a ramp at the door stay recorded on the entrance itself, which the
-router already checks. Distance and gradient use the edge_calculator formulas.
-"""
+"""Connect each building entrance to the nearest point on the walkway network."""
 
 import argparse
 import json
