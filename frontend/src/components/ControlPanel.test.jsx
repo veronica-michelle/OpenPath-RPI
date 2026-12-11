@@ -161,3 +161,19 @@ describe('ControlPanel route messages', () => {
     expect(screen.queryAllByRole('alert')).toHaveLength(0);
   });
 });
+
+describe('ControlPanel recent routes', () => {
+  const buildings = [{ id: 'L01', name: 'Carnegie Building' }, { id: 'L08', name: 'Lally Hall' }];
+  const recentRoutes = [{ startId: 'L01', endId: 'L08', startEntranceId: null, endEntranceId: null }];
+  const base = { buildings, recentRoutes, onRecentPick: vi.fn(), onStartChange: vi.fn(), onEndChange: vi.fn() };
+
+  it('shows recent routes while both fields are empty', () => {
+    render(<ControlPanel {...base} />);
+    expect(screen.getByRole('button', { name: 'Route from Carnegie Building to Lally Hall' })).toBeTruthy();
+  });
+
+  it('hides them once a field is filled', () => {
+    render(<ControlPanel {...base} start={buildings[0]} />);
+    expect(screen.queryByRole('region', { name: 'Recent routes' })).toBeNull();
+  });
+});

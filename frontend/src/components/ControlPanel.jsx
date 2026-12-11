@@ -1,4 +1,5 @@
 import EntrancePicker from './EntrancePicker.jsx';
+import RecentRoutes from './RecentRoutes.jsx';
 import SearchField from './SearchField.jsx';
 import StairsToggle from './StairsToggle.jsx';
 
@@ -23,6 +24,8 @@ export default function ControlPanel({
   userPosition,
   locationStatus,
   onNeedLocation,
+  recentRoutes = [],
+  onRecentPick,
 }) {
   return (
     <section className="control-panel" aria-label="Route controls" data-no-pan>
@@ -96,6 +99,10 @@ export default function ControlPanel({
           </button>
         )}
       </div>
+
+      {!start && !end && onRecentPick && (
+        <RecentRoutes recent={recentRoutes} buildings={buildings} onPick={onRecentPick} />
+      )}
 
       {locationStatus === 'denied' && (
         <p className="control-panel-hint" role="status">

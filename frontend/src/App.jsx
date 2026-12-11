@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchMap, fetchRoute } from './api/client.js';
 import useGeolocation from './hooks/useGeolocation.js';
 import useStoredBoolean from './hooks/useStoredBoolean.js';
+import useRecentRoutes from './hooks/useRecentRoutes.js';
 import { routeAnnouncement } from './utils/announce.js';
 import { buildRouteSearch, parseRouteParams } from './utils/routeUrl.js';
 import BoardMap from './components/BoardMap.jsx';
@@ -27,6 +28,7 @@ export default function App() {
   const { position: userPosition, status: locationStatus, start: startLocation } = useGeolocation();
   const trackingActive = liveTracking && locationStatus === 'ready' && Boolean(userPosition);
   const { theme, toggle } = useTheme();
+  const { recent: recentRoutes, add: addRecentRoute } = useRecentRoutes();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,6 +117,25 @@ export default function App() {
     setEndEntranceId(newEnd?.entrances?.[0]?.id ?? null);
   };
 
+  // Restores a past trip, keeping its entrance picks when those doors still
+  // exist; otherwise falls back the same way a fresh pick would.
+  const handleRecentPick = (entry) => {
+    const pickEntrance = (building, entranceId) => (
+      building.entrances?.some((entrance) => entrance.id === entranceId)
+        ? entranceId
+        : building.nearestEntranceId ?? building.entrances?.[0]?.id ?? null
+    );
+    const newStart = buildings.find((building) => building.id === entry.startId);
+    const newEnd = buildings.find((building) => building.id === entry.endId);
+    if (!newStart || !newEnd) return;
+    setNavigating(false);
+    setLiveTracking(false);
+    setStartId(newStart.id);
+    setStartEntranceId(pickEntrance(newStart, entry.startEntranceId));
+    setEndId(newEnd.id);
+    setEndEntranceId(pickEntrance(newEnd, entry.endEntranceId));
+  };
+
   // Clicking a pin on the map is a shortcut for the same two fields: first
   // click picks the start, the next click picks the end. Once both are set,
   // re-clicking whichever pin is already picked clears just that one field
@@ -154,6 +175,8 @@ export default function App() {
       .then((value) => {
         setRouteFailure(null);
         setRouteResult({ key: routeKey, value });
+        // Only trips that actually produced a route are worth offering again.
+        addRecentRoute({ startId, startEntranceId, endId, endEntranceId });
       })
       .catch((error) => {
         if (error.name === 'AbortError') return;
@@ -164,7 +187,7 @@ export default function App() {
         });
       });
     return () => controller.abort();
-  }, [startId, endId, startEntranceId, endEntranceId, avoidStairs, sameBuilding, mapData, routeKey]);
+  }, [startId, endId, startEntranceId, endEntranceId, avoidStairs, sameBuilding, mapData, routeKey, addRecentRoute]);
 
   if (!mapData && !mapError) {
     return <div className="app-status" role="status">Loading campus map…</div>;
@@ -255,6 +278,8 @@ export default function App() {
             userPosition={userPosition}
             locationStatus={locationStatus}
             onNeedLocation={startLocation}
+            recentRoutes={recentRoutes}
+            onRecentPick={handleRecentPick}
           />
         )}
       </div>

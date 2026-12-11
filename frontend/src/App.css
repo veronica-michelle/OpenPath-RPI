@@ -620,6 +620,67 @@
   border-color: rgba(26, 115, 232, 0.28);
 }
 
+/* ---------- Recent routes ---------- */
+
+.recent-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recent-routes-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+.recent-routes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.recent-route {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink);
+  transition: background 140ms var(--ease-board);
+}
+.recent-route:hover {
+  background: var(--map-field);
+}
+.recent-route svg {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
+.recent-route-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.recent-route-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-route-arrow {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+}
+
 /* ---------- Entrance picker ---------- */
 
 .entrance-picker {
