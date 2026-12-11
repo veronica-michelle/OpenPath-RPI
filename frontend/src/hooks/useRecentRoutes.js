@@ -54,5 +54,11 @@ export default function useRecentRoutes() {
     update((current) => [clean, ...current.filter((item) => !sameTrip(item, clean))].slice(0, MAX_RECENT));
   }, [update]);
 
-  return { recent, add };
+  const remove = useCallback((entry) => {
+    update((current) => current.filter((item) => !sameTrip(item, entry)));
+  }, [update]);
+
+  const clear = useCallback(() => update(() => []), [update]);
+
+  return { recent, add, remove, clear };
 }

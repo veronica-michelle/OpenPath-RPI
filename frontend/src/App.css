@@ -628,6 +628,49 @@
   gap: 6px;
 }
 
+.recent-routes-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.recent-routes-clear {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--map-accent);
+}
+.recent-routes-clear:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recent-routes-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.recent-route-remove {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: var(--ink-faint);
+  transition: background 140ms var(--ease-board), color 140ms var(--ease-board);
+}
+.recent-route-remove:hover {
+  background: var(--map-field);
+  color: var(--ink);
+}
+
 .recent-routes-title {
   margin: 0;
   font-size: 12px;
@@ -647,7 +690,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 8px 6px;
   background: none;
   border: none;

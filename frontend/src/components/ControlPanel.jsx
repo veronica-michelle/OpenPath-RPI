@@ -26,6 +26,8 @@ export default function ControlPanel({
   onNeedLocation,
   recentRoutes = [],
   onRecentPick,
+  onRecentRemove,
+  onRecentClear,
 }) {
   return (
     <section className="control-panel" aria-label="Route controls" data-no-pan>
@@ -101,7 +103,13 @@ export default function ControlPanel({
       </div>
 
       {!start && !end && onRecentPick && (
-        <RecentRoutes recent={recentRoutes} buildings={buildings} onPick={onRecentPick} />
+        <RecentRoutes
+          recent={recentRoutes}
+          buildings={buildings}
+          onPick={onRecentPick}
+          onRemove={onRecentRemove}
+          onClear={onRecentClear}
+        />
       )}
 
       {locationStatus === 'denied' && (

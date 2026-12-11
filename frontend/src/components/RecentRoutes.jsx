@@ -2,7 +2,7 @@
 // both fields are empty, so it never competes with a route in progress.
 // Entries whose buildings are no longer in the map data are skipped rather
 // than shown with a missing name.
-export default function RecentRoutes({ recent, buildings, onPick }) {
+export default function RecentRoutes({ recent, buildings, onPick, onRemove, onClear }) {
   const byId = new Map(buildings.map((building) => [building.id, building]));
   const trips = recent
     .map((entry) => ({ entry, start: byId.get(entry.startId), end: byId.get(entry.endId) }))
@@ -11,10 +11,17 @@ export default function RecentRoutes({ recent, buildings, onPick }) {
 
   return (
     <section className="recent-routes" aria-labelledby="recent-routes-title">
-      <h2 className="recent-routes-title" id="recent-routes-title">Recent routes</h2>
+      <div className="recent-routes-header">
+        <h2 className="recent-routes-title" id="recent-routes-title">Recent routes</h2>
+        {onClear && (
+          <button type="button" className="recent-routes-clear" onClick={onClear} data-no-pan>
+            Clear
+          </button>
+        )}
+      </div>
       <ul className="recent-routes-list">
         {trips.map(({ entry, start, end }) => (
-          <li key={`${entry.startId}->${entry.endId}`}>
+          <li key={`${entry.startId}->${entry.endId}`} className="recent-routes-item">
             <button
               type="button"
               className="recent-route"
@@ -34,6 +41,19 @@ export default function RecentRoutes({ recent, buildings, onPick }) {
                 <span className="recent-route-name">{end.name}</span>
               </span>
             </button>
+            {onRemove && (
+              <button
+                type="button"
+                className="recent-route-remove"
+                onClick={() => onRemove(entry)}
+                aria-label={`Remove route from ${start.name} to ${end.name}`}
+                data-no-pan
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
           </li>
         ))}
       </ul>

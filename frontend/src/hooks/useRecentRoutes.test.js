@@ -64,4 +64,21 @@ describe('useRecentRoutes', () => {
     act(() => result.current.add(trip('L01', 'L01')));
     expect(result.current.recent).toEqual([]);
   });
+
+  it('removes one trip and saves the change', () => {
+    const { result } = renderHook(() => useRecentRoutes());
+    act(() => result.current.add(trip('L01', 'L02')));
+    act(() => result.current.add(trip('L03', 'L04')));
+    act(() => result.current.remove(trip('L01', 'L02')));
+    expect(result.current.recent.map((item) => item.startId)).toEqual(['L03']);
+    expect(JSON.parse(localStorage.getItem(KEY))).toHaveLength(1);
+  });
+
+  it('clears every trip', () => {
+    const { result } = renderHook(() => useRecentRoutes());
+    act(() => result.current.add(trip('L01', 'L02')));
+    act(() => result.current.clear());
+    expect(result.current.recent).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(KEY))).toEqual([]);
+  });
 });

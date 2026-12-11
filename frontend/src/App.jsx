@@ -28,7 +28,12 @@ export default function App() {
   const { position: userPosition, status: locationStatus, start: startLocation } = useGeolocation();
   const trackingActive = liveTracking && locationStatus === 'ready' && Boolean(userPosition);
   const { theme, toggle } = useTheme();
-  const { recent: recentRoutes, add: addRecentRoute } = useRecentRoutes();
+  const {
+    recent: recentRoutes,
+    add: addRecentRoute,
+    remove: removeRecentRoute,
+    clear: clearRecentRoutes,
+  } = useRecentRoutes();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -280,6 +285,8 @@ export default function App() {
             onNeedLocation={startLocation}
             recentRoutes={recentRoutes}
             onRecentPick={handleRecentPick}
+            onRecentRemove={removeRecentRoute}
+            onRecentClear={clearRecentRoutes}
           />
         )}
       </div>
