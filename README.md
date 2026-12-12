@@ -105,6 +105,12 @@ distance in meters; the default is 15. The command excludes construction-only
 connections from its target network. Review every proposed link on site: a
 short straight-line distance does not prove a door and walkway are connected.
 
+To calculate missing edge distances and gradients, run
+`python -m locations.edge_calculator ../data/locations.json ../data/paths.json`
+from `backend/`. Add `--dry-run` to print measurements without saving them.
+The command keeps recorded distances, rejects invalid saved distances, and
+leaves `paths.json` untouched if any edge cannot be measured.
+
 # Instructions:
 1. Choose or receive a GitHub issue.
 2. Create a branch for that issue.
