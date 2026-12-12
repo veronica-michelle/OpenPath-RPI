@@ -13,6 +13,7 @@ value the current summary expects. A path without a measured distance is
 estimated from the coordinates of its endpoints during route generation.
 """
 
+import heapq
 import json
 import logging
 import math
@@ -326,26 +327,30 @@ def _find_node_path(
         adjacency[a["id"]].append((b["id"], weight, edge))
         adjacency[b["id"]].append((a["id"], weight, edge))
 
-    # Repeatedly visit the nearest remaining node and record its best next step.
-    distances = {node_id: math.inf for node_id in nodes}
+    # Heap-based Dijkstra visits only reachable nodes and scales with the
+    # number of path links instead of rescanning every unvisited node.
+    distances = {start_id: 0.0}
     previous = {}
-    unvisited = set(nodes)
-    distances[start_id] = 0
+    visited = set()
+    queue = [(0.0, start_id)]
+    for neighbors in adjacency.values():
+        neighbors.sort(key=lambda item: (item[0], str(item[2].get("id", ""))))
 
-    while unvisited:
-        current = min(unvisited, key=distances.get)
-        if math.isinf(distances[current]):
-            break
-        unvisited.remove(current)
+    while queue:
+        cost, current = heapq.heappop(queue)
+        if current in visited or cost > distances.get(current, math.inf):
+            continue
+        visited.add(current)
         if current == destination_id:
             break
         for neighbor_id, edge_distance, edge in adjacency[current]:
-            if neighbor_id not in unvisited:
+            if neighbor_id in visited:
                 continue
-            candidate = distances[current] + edge_distance
-            if candidate < distances[neighbor_id]:
+            candidate = cost + edge_distance
+            if candidate < distances.get(neighbor_id, math.inf):
                 distances[neighbor_id] = candidate
                 previous[neighbor_id] = (current, edge)
+                heapq.heappush(queue, (candidate, neighbor_id))
 
     if start_id != destination_id and destination_id not in previous:
         return None
