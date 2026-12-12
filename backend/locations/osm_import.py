@@ -486,6 +486,27 @@ def new_entries(locations, paths, network_nodes, network_edges, elevations):
     return new_locations, new_paths
 
 
+def existing_coordinate_overlaps(locations, network_nodes):
+    """Report imported points already present at the output's seven-decimal precision."""
+    existing = {}
+    for node_id, point in locations.items():
+        if not node_id.startswith("N") or not isinstance(point, dict):
+            continue
+        coordinates = point.get("coordinates")
+        if not isinstance(coordinates, list) or len(coordinates) != 2:
+            continue
+        if not all(isinstance(value, (int, float)) and not isinstance(value, bool)
+                   and math.isfinite(value) for value in coordinates):
+            continue
+        key = tuple(round(value, 7) for value in coordinates)
+        existing.setdefault(key, node_id)
+    return [
+        (osm_id, existing[key])
+        for osm_id, coordinates in network_nodes
+        if (key := tuple(round(value, 7) for value in coordinates)) in existing
+    ]
+
+
 def _format_point(point):
     lat, lng = point["coordinates"]
     point_id = point["id"]
@@ -588,6 +609,10 @@ def main(argv):
     parser.add_argument(
         "--dry-run", action="store_true", help="show proposed additions without changing JSON files"
     )
+    parser.add_argument(
+        "--allow-existing-points", action="store_true",
+        help="permit duplicate coordinates after reviewing the overlap warning",
+    )
     args = parser.parse_args(argv[1:])
 
     areas = read_areas(args.kml)
@@ -599,14 +624,28 @@ def main(argv):
     else:
         osm = fetch_osm(areas)
     network_nodes, network_edges = build_network(osm, areas)
+    locations = json.loads(args.locations.read_text(encoding="utf-8"))
+    paths = json.loads(args.paths.read_text(encoding="utf-8"))
+    overlaps = existing_coordinate_overlaps(locations, network_nodes)
+    if overlaps:
+        examples = ", ".join(f"OSM {osm_id} = {node_id}" for osm_id, node_id in overlaps[:5])
+        print(
+            f"{len(overlaps)} imported points already exist ({examples}). "
+            "Review the source and output before importing again.",
+            file=sys.stderr,
+        )
+        if not args.allow_existing_points:
+            print(
+                "Use --allow-existing-points only if duplicates are intentional.",
+                file=sys.stderr,
+            )
+            return 1
     try:
         elevations = fetch_elevations([point for _, point in network_nodes])
     except (OSError, ValueError) as error:
         print(f"Could not fetch complete elevation data: {error}", file=sys.stderr)
         return 1
 
-    locations = json.loads(args.locations.read_text(encoding="utf-8"))
-    paths = json.loads(args.paths.read_text(encoding="utf-8"))
     new_locations, new_paths = new_entries(
         locations, paths, network_nodes, network_edges, elevations
     )

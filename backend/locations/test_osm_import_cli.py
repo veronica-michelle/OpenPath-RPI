@@ -3,12 +3,13 @@
 import contextlib
 import io
 import json
+import math
 import tempfile
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from .osm_import import main
+from .osm_import import existing_coordinate_overlaps, main
 
 
 class ImportCommandTests(TestCase):
@@ -103,3 +104,71 @@ class ImportCommandTests(TestCase):
         fetch.assert_not_called()
         self.assertEqual(self.locations.read_text(encoding="utf-8"), self.original_locations)
         self.assertEqual(self.paths.read_text(encoding="utf-8"), self.original_paths)
+
+    def test_second_import_stops_before_fetching_or_writing(self):
+        self.run_command()
+        first_locations = self.locations.read_bytes()
+        first_paths = self.paths.read_bytes()
+        errors = io.StringIO()
+        with (
+            patch("locations.osm_import.fetch_elevations") as fetch,
+            contextlib.redirect_stderr(errors),
+        ):
+            result = main(["osm_import", str(self.kml), str(self.locations),
+                           str(self.paths), "--osm-file", str(self.osm)])
+        self.assertEqual(result, 1)
+        self.assertIn("2 imported points already exist", errors.getvalue())
+        self.assertIn("OSM 10 = N002", errors.getvalue())
+        fetch.assert_not_called()
+        self.assertEqual(self.locations.read_bytes(), first_locations)
+        self.assertEqual(self.paths.read_bytes(), first_paths)
+
+    def test_explicit_override_allows_intentional_duplicate_coordinates(self):
+        self.run_command()
+        before = json.loads(self.locations.read_text(encoding="utf-8"))
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            result, output = self.run_command("--allow-existing-points")
+        self.assertEqual(result, 0)
+        self.assertIn("Added 2 path points and 1 edges", output)
+        self.assertIn("already exist", errors.getvalue())
+        after = json.loads(self.locations.read_text(encoding="utf-8"))
+        self.assertEqual(len(after), len(before) + 2)
+        self.assertEqual(after["N002"]["coordinates"], after["N004"]["coordinates"])
+
+    def test_overlap_guard_also_applies_to_dry_run(self):
+        self.run_command()
+        before = (self.locations.read_bytes(), self.paths.read_bytes())
+        errors = io.StringIO()
+        with (
+            patch("locations.osm_import.fetch_elevations") as fetch,
+            contextlib.redirect_stderr(errors),
+        ):
+            result = main(["osm_import", str(self.kml), str(self.locations),
+                           str(self.paths), "--osm-file", str(self.osm), "--dry-run"])
+        self.assertEqual(result, 1)
+        self.assertIn("--allow-existing-points", errors.getvalue())
+        fetch.assert_not_called()
+        self.assertEqual((self.locations.read_bytes(), self.paths.read_bytes()), before)
+
+    def test_overlap_guard_uses_saved_coordinate_precision(self):
+        locations = {
+            "N001": {"coordinates": [42.00000004, -73.0]},
+            "N002": {"coordinates": [42.1, -73.0]},
+            "L01": {"coordinates": [42.2, -73.0]},
+        }
+        incoming = [
+            (10, (42.0, -73.0)),
+            (11, (42.10000006, -73.0)),
+            (12, (42.2, -73.0)),
+        ]
+        self.assertEqual(existing_coordinate_overlaps(locations, incoming), [(10, "N001")])
+
+    def test_overlap_guard_ignores_invalid_existing_point_coordinates(self):
+        locations = {
+            "N001": {"coordinates": [math.nan, -73.0]},
+            "N002": {"coordinates": [True, -73.0]},
+            "N003": {"coordinates": "42,-73"},
+            "N004": {},
+        }
+        self.assertEqual(existing_coordinate_overlaps(locations, [(1, (42.0, -73.0))]), [])

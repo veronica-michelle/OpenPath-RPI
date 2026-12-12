@@ -87,6 +87,11 @@ Add `--dry-run` to inspect the number and types of proposed additions without
 changing either JSON file. It still reads the OpenStreetMap data and requests
 elevations so the preview exercises the same calculations as a real import.
 Run the graph validator after an import: `python -m locations.validate_graph`.
+If incoming path points already have coordinates in `locations.json`, the
+importer stops before fetching elevations or editing files. Check whether the
+same area was imported earlier. Use `--allow-existing-points` only when adding
+separate points at the same coordinates is deliberate; it does not deduplicate
+or merge paths for you.
 
 Review imported edges and their accessibility flags against field observations
 before relying on them for travel. An OpenStreetMap walkway or elevation alone
