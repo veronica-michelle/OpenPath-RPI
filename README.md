@@ -87,6 +87,9 @@ Add `--dry-run` to inspect the number and types of proposed additions without
 changing either JSON file. It still reads the OpenStreetMap data and requests
 elevations so the preview exercises the same calculations as a real import.
 Run the graph validator after an import: `python -m locations.validate_graph`.
+Add `--json` to get the same validation errors, notes and node counts as a
+structured report for scripts or data review. The validator exits with status
+1 when it finds an error, including construction-closed gaps in connectivity.
 If incoming path points already have coordinates in `locations.json`, the
 importer stops before fetching elevations or editing files. Check whether the
 same area was imported earlier. Use `--allow-existing-points` only when adding

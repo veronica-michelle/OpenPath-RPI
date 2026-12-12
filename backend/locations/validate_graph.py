@@ -10,6 +10,8 @@ Report only: intentional disconnected areas (all-mock) and locations that
 can only be reached by stairs.
 """
 
+import argparse
+import json
 import math
 import sys
 from collections import Counter
@@ -193,23 +195,50 @@ def validate(graph):
 
 
 def main(argv):
-    if len(argv) not in (1, 3):
-        print("Usage: python -m locations.validate_graph [locations.json paths.json]")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("files", nargs="*", type=Path, help="optional locations.json paths.json")
+    parser.add_argument("--json", action="store_true", help="print a machine-readable report")
+    args = parser.parse_args(argv[1:])
+    if len(args.files) not in (0, 2):
+        print("Supply both locations.json and paths.json, or neither.")
         return 1
-    locations_path = Path(argv[1]) if len(argv) == 3 else LOCATIONS_PATH
-    paths_path = Path(argv[2]) if len(argv) == 3 else PATHS_PATH
+    locations_path, paths_path = args.files if args.files else (LOCATIONS_PATH, PATHS_PATH)
     try:
         graph = load_graph(locations_path, paths_path)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        print(f"Could not load map data: {error}")
+        message = f"Could not load map data: {error}"
+        if args.json:
+            print(json.dumps({"valid": False, "counts": None, "errors": [message], "notes": []}))
+        else:
+            print(message)
         return 1
 
     errors, notes = validate(graph)
     entrance_count = sum(len(node.get("entrances", [])) for node in graph.get("nodes", []))
+    counts = {
+        "nodes": len(graph.get("nodes", [])),
+        "edges": len(graph.get("edges", [])),
+        "entrances": entrance_count,
+        "scenarios": len(graph.get("scenarios", [])),
+    }
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "valid": not errors,
+                    "files": {"locations": str(locations_path), "paths": str(paths_path)},
+                    "counts": counts,
+                    "errors": errors,
+                    "notes": notes,
+                },
+                indent=2,
+            )
+        )
+        return 1 if errors else 0
     print(
         f"Checked {locations_path.name} and {paths_path.name}: "
-        f"{len(graph.get('nodes', []))} nodes, {len(graph.get('edges', []))} edges, "
-        f"{entrance_count} entrances, {len(graph.get('scenarios', []))} scenarios"
+        f"{counts['nodes']} nodes, {counts['edges']} edges, "
+        f"{counts['entrances']} entrances, {counts['scenarios']} scenarios"
     )
     for note in notes:
         print(f"  - {note}")
