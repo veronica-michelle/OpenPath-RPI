@@ -46,8 +46,29 @@ export function fetchMap(signal) {
   return request('/api/map/', { signal });
 }
 
-export function fetchRoute({ startId, destinationId, startEntranceId, destinationEntranceId, avoidStairs }, signal) {
-  return request('/api/route/', {
+function validPoint(point) {
+  return point && typeof point === 'object'
+    && Number.isFinite(point.lat) && Math.abs(point.lat) <= 90
+    && Number.isFinite(point.lng) && Math.abs(point.lng) <= 180;
+}
+
+function validRoute(route) {
+  return route && typeof route === 'object'
+    && Array.isArray(route.nodeIds) && route.nodeIds.length >= 2
+    && route.nodeIds.every((id) => typeof id === 'string' && id)
+    && Array.isArray(route.points) && route.points.length === route.nodeIds.length
+    && route.points.every(validPoint)
+    && Array.isArray(route.segmentDistancesFt)
+    && route.segmentDistancesFt.length === route.points.length - 1
+    && route.segmentDistancesFt.every((distance) => Number.isFinite(distance) && distance >= 0)
+    && Number.isFinite(route.distanceFt) && route.distanceFt >= 0
+    && Number.isInteger(route.minutes) && route.minutes >= 0
+    && (route.maneuvers == null || Array.isArray(route.maneuvers))
+    && (route.directions == null || Array.isArray(route.directions));
+}
+
+export async function fetchRoute({ startId, destinationId, startEntranceId, destinationEntranceId, avoidStairs }, signal) {
+  const route = await request('/api/route/', {
     method: 'POST',
     signal,
     body: JSON.stringify({
@@ -58,4 +79,6 @@ export function fetchRoute({ startId, destinationId, startEntranceId, destinatio
       avoid_stairs: avoidStairs,
     }),
   });
+  if (!validRoute(route)) throw new Error('The campus API returned incomplete route data.');
+  return route;
 }
