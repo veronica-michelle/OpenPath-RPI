@@ -29,6 +29,7 @@ export default function App() {
     const controller = new AbortController();
     fetchMap(controller.signal)
       .then((data) => {
+        if (controller.signal.aborted) return;
         if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
           throw new Error('The map data response is incomplete.');
         }
@@ -36,7 +37,7 @@ export default function App() {
         setMapData(data);
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') setMapError(error.message);
+        if (!controller.signal.aborted && error.name !== 'AbortError') setMapError(error.message);
       });
     return () => controller.abort();
   }, [reloadKey]);
@@ -124,11 +125,12 @@ export default function App() {
       avoidStairs,
     }, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return;
         setRouteFailure(null);
         setRouteResult({ key: routeKey, value });
       })
       .catch((error) => {
-        if (error.name === 'AbortError') return;
+        if (controller.signal.aborted || error.name === 'AbortError') return;
         setRouteFailure({
           key: routeKey,
           status: error.status === 404 ? 'not-found' : 'error',
