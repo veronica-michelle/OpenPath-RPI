@@ -23,30 +23,45 @@ class ImportCommandTests(TestCase):
         self.paths = root / "paths.json"
         self.kml.write_text(
             '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
-            '<Placemark><name>Campus</name><Polygon><outerBoundaryIs><LinearRing>'
-            '<coordinates>-73.001,42 -72.999,42 -72.999,42.002 -73.001,42.002'
-            '</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>'
-            '</Document></kml>',
+            "<Placemark><name>Campus</name><Polygon><outerBoundaryIs><LinearRing>"
+            "<coordinates>-73.001,42 -72.999,42 -72.999,42.002 -73.001,42.002"
+            "</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>"
+            "</Document></kml>",
             encoding="utf-8",
         )
         self.osm.write_text(
-            json.dumps({"elements": [
-                {"type": "node", "id": 10, "lat": 42.0005, "lon": -73.0005},
-                {"type": "node", "id": 11, "lat": 42.0005, "lon": -73.0002},
-                {"type": "way", "id": 20, "nodes": [10, 11],
-                 "tags": {"highway": "footway", "surface": "concrete"}},
-            ]}),
+            json.dumps(
+                {
+                    "elements": [
+                        {"type": "node", "id": 10, "lat": 42.0005, "lon": -73.0005},
+                        {"type": "node", "id": 11, "lat": 42.0005, "lon": -73.0002},
+                        {
+                            "type": "way",
+                            "id": 20,
+                            "nodes": [10, 11],
+                            "tags": {"highway": "footway", "surface": "concrete"},
+                        },
+                    ]
+                }
+            ),
             encoding="utf-8",
         )
         self.original_locations = '{"N001": {"id": "N001", "coordinates": [42, -73]}}\n'
-        self.original_paths = '{}\n'
+        self.original_paths = "{}\n"
         self.locations.write_text(self.original_locations, encoding="utf-8")
         self.paths.write_text(self.original_paths, encoding="utf-8")
 
     def run_command(self, *options):
         output = io.StringIO()
-        arguments = ["osm_import", str(self.kml), str(self.locations), str(self.paths),
-                     "--osm-file", str(self.osm), *options]
+        arguments = [
+            "osm_import",
+            str(self.kml),
+            str(self.locations),
+            str(self.paths),
+            "--osm-file",
+            str(self.osm),
+            *options,
+        ]
         with (
             patch("locations.osm_import.fetch_elevations", return_value=[10.0, 11.0]) as fetch,
             contextlib.redirect_stdout(output),
@@ -62,8 +77,10 @@ class ImportCommandTests(TestCase):
         self.assertIn("paved: 1 edge(s)", output)
         self.assertEqual(self.locations.read_text(encoding="utf-8"), self.original_locations)
         self.assertEqual(self.paths.read_text(encoding="utf-8"), self.original_paths)
-        self.assertEqual(sorted(path.name for path in Path(self.folder.name).iterdir()),
-                         ["campus.kml", "locations.json", "map.json", "paths.json"])
+        self.assertEqual(
+            sorted(path.name for path in Path(self.folder.name).iterdir()),
+            ["campus.kml", "locations.json", "map.json", "paths.json"],
+        )
 
     def test_import_appends_points_and_edges_to_both_files(self):
         result, output = self.run_command()
@@ -82,10 +99,10 @@ class ImportCommandTests(TestCase):
         self.run_command("--dry-run")
         self.assertEqual(self.locations.read_text(encoding="utf-8"), self.original_locations)
         self.run_command()
-        self.assertEqual(list(json.loads(self.paths.read_text(encoding="utf-8"))),
-                         ["E0001"])
-        self.assertEqual(list(json.loads(self.locations.read_text(encoding="utf-8")))[-2:],
-                         ["N002", "N003"])
+        self.assertEqual(list(json.loads(self.paths.read_text(encoding="utf-8"))), ["E0001"])
+        self.assertEqual(
+            list(json.loads(self.locations.read_text(encoding="utf-8")))[-2:], ["N002", "N003"]
+        )
 
     def test_no_polygon_exits_before_elevation_or_file_changes(self):
         self.kml.write_text(
@@ -97,8 +114,17 @@ class ImportCommandTests(TestCase):
             patch("locations.osm_import.fetch_elevations") as fetch,
             contextlib.redirect_stdout(output),
         ):
-            result = main(["osm_import", str(self.kml), str(self.locations),
-                           str(self.paths), "--osm-file", str(self.osm), "--dry-run"])
+            result = main(
+                [
+                    "osm_import",
+                    str(self.kml),
+                    str(self.locations),
+                    str(self.paths),
+                    "--osm-file",
+                    str(self.osm),
+                    "--dry-run",
+                ]
+            )
         self.assertEqual(result, 1)
         self.assertIn("No polygons found", output.getvalue())
         fetch.assert_not_called()
@@ -114,8 +140,16 @@ class ImportCommandTests(TestCase):
             patch("locations.osm_import.fetch_elevations") as fetch,
             contextlib.redirect_stderr(errors),
         ):
-            result = main(["osm_import", str(self.kml), str(self.locations),
-                           str(self.paths), "--osm-file", str(self.osm)])
+            result = main(
+                [
+                    "osm_import",
+                    str(self.kml),
+                    str(self.locations),
+                    str(self.paths),
+                    "--osm-file",
+                    str(self.osm),
+                ]
+            )
         self.assertEqual(result, 1)
         self.assertIn("2 imported points already exist", errors.getvalue())
         self.assertIn("OSM 10 = N002", errors.getvalue())
@@ -144,8 +178,17 @@ class ImportCommandTests(TestCase):
             patch("locations.osm_import.fetch_elevations") as fetch,
             contextlib.redirect_stderr(errors),
         ):
-            result = main(["osm_import", str(self.kml), str(self.locations),
-                           str(self.paths), "--osm-file", str(self.osm), "--dry-run"])
+            result = main(
+                [
+                    "osm_import",
+                    str(self.kml),
+                    str(self.locations),
+                    str(self.paths),
+                    "--osm-file",
+                    str(self.osm),
+                    "--dry-run",
+                ]
+            )
         self.assertEqual(result, 1)
         self.assertIn("--allow-existing-points", errors.getvalue())
         fetch.assert_not_called()

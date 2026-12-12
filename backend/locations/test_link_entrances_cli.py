@@ -83,7 +83,9 @@ class LinkPlanningSafetyTests(TestCase):
         locations = copy.deepcopy(LOCATIONS)
         paths = copy.deepcopy(PATHS)
         locations["N004"] = {
-            "id": "N004", "coordinates": [42.00001, -73.00001], "elevation": 11.0,
+            "id": "N004",
+            "coordinates": [42.00001, -73.00001],
+            "elevation": 11.0,
         }
         paths["E0004"] = {
             **copy.deepcopy(PATHS["E0001"]),

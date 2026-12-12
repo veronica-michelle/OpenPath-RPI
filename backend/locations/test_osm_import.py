@@ -32,7 +32,8 @@ def kml_area(name, coordinates, inner_coordinates=None):
     inner = (
         f"<innerBoundaryIs><LinearRing><coordinates>{inner_coordinates}</coordinates>"
         "</LinearRing></innerBoundaryIs>"
-        if inner_coordinates else ""
+        if inner_coordinates
+        else ""
     )
     return (
         f"<Placemark><name>{name}</name><Polygon><outerBoundaryIs><LinearRing>"
@@ -46,7 +47,8 @@ def read_sample_kml(*placemarks):
         path = Path(folder) / "areas.kml"
         path.write_text(
             '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
-            + "".join(placemarks) + "</Document></kml>",
+            + "".join(placemarks)
+            + "</Document></kml>",
             encoding="utf-8",
         )
         return read_areas(path)
@@ -70,8 +72,13 @@ class GeometryTests(TestCase):
         self.assertGreaterEqual(len(areas), 6)
         self.assertIn("Old Academic Campus", areas)
         self.assertTrue(all(len(points) >= 3 for points in areas.values()))
-        self.assertTrue(all(42.0 < lat < 43.0 and -74.0 < lng < -73.0
-                            for polygon in areas.values() for lat, lng in polygon))
+        self.assertTrue(
+            all(
+                42.0 < lat < 43.0 and -74.0 < lng < -73.0
+                for polygon in areas.values()
+                for lat, lng in polygon
+            )
+        )
 
     def test_kml_uses_outer_boundary_and_ignores_non_polygons(self):
         areas = read_sample_kml(
@@ -244,11 +251,14 @@ class OutputTests(TestCase):
                 paths_path,
                 ['    "E0001": {"from": "N001", "to": "N002"}'],
             )
-            self.assertEqual(set(json.loads(locations_path.read_text(encoding="utf-8"))),
-                             {"N001", "N002"})
+            self.assertEqual(
+                set(json.loads(locations_path.read_text(encoding="utf-8"))), {"N001", "N002"}
+            )
             self.assertEqual(set(json.loads(paths_path.read_text(encoding="utf-8"))), {"E0001"})
-            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
-                             ["locations.json", "paths.json"])
+            self.assertEqual(
+                sorted(path.name for path in Path(folder).iterdir()),
+                ["locations.json", "paths.json"],
+            )
 
     def test_pair_append_preserves_both_files_if_generated_json_is_invalid(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -267,8 +277,10 @@ class OutputTests(TestCase):
                 )
             self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)
             self.assertEqual(paths_path.read_text(encoding="utf-8"), original_paths)
-            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
-                             ["locations.json", "paths.json"])
+            self.assertEqual(
+                sorted(path.name for path in Path(folder).iterdir()),
+                ["locations.json", "paths.json"],
+            )
 
     def test_pair_append_restores_locations_if_paths_replace_fails(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -299,8 +311,10 @@ class OutputTests(TestCase):
             self.assertTrue(failed)
             self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)
             self.assertEqual(paths_path.read_text(encoding="utf-8"), original_paths)
-            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
-                             ["locations.json", "paths.json"])
+            self.assertEqual(
+                sorted(path.name for path in Path(folder).iterdir()),
+                ["locations.json", "paths.json"],
+            )
 
     def test_pair_append_with_no_entries_does_not_touch_files(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -337,8 +351,9 @@ class OutputTests(TestCase):
                         paths_path,
                         ['    "E0001": {"from": "N001", "to": "N002"}'],
                     )
-            backup_paths = [path for path in Path(folder).iterdir()
-                            if path.name.startswith(".locations.json.")]
+            backup_paths = [
+                path for path in Path(folder).iterdir() if path.name.startswith(".locations.json.")
+            ]
             self.assertEqual(len(backup_paths), 1)
             self.assertEqual(backup_paths[0].read_text(encoding="utf-8"), original)
 
@@ -401,7 +416,7 @@ class OutputTests(TestCase):
             osm_path = root / "osm.json"
             kml_path = root / "map.kml"
             original_locations = '{"N001": {"id": "N001"}}\n'
-            original_paths = '{}\n'
+            original_paths = "{}\n"
             locations_path.write_text(original_locations, encoding="utf-8")
             paths_path.write_text(original_paths, encoding="utf-8")
             osm_path.write_text("{}", encoding="utf-8")
@@ -415,8 +430,16 @@ class OutputTests(TestCase):
                 patch("locations.osm_import.fetch_elevations", side_effect=ValueError("missing")),
             ):
                 self.assertEqual(
-                    main(["osm_import", str(kml_path), str(locations_path), str(paths_path),
-                          "--osm-file", str(osm_path)]),
+                    main(
+                        [
+                            "osm_import",
+                            str(kml_path),
+                            str(locations_path),
+                            str(paths_path),
+                            "--osm-file",
+                            str(osm_path),
+                        ]
+                    ),
                     1,
                 )
             self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)

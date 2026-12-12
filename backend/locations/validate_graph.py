@@ -164,7 +164,9 @@ def validate(graph):
             }:
                 errors.append(f"{label}: {entrance_id!r} is not an entrance of {location['id']}")
 
-    groups = components(graph)
+    # Construction edges exist in the source data but routing cannot cross them.
+    # Connectivity reports must use the same traversable graph as route search.
+    groups = components(graph, skip_edge_types={"construction"})
     if groups:
         notes.append(f"connected areas: {len(groups)} (campus has {len(groups[0])} nodes)")
     for group in groups[1:]:

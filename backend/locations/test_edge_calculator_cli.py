@@ -19,11 +19,15 @@ LOCATIONS = {
 }
 PATHS = {
     "E0001": {
-        "from": "N001", "to": "N002", "distance": None,
+        "from": "N001",
+        "to": "N002",
+        "distance": None,
         "features": {"paved": True, "stairs": False, "gradient": 0.0},
     },
     "E0002": {
-        "from": "N002", "to": "N003", "distance": 123.0,
+        "from": "N002",
+        "to": "N003",
+        "distance": 123.0,
         "features": {"paved": False, "stairs": False, "gradient": 9.0},
     },
 }
@@ -91,8 +95,10 @@ class EdgeCalculatorCommandTests(TestCase):
         paths = json.loads(self.paths.read_text(encoding="utf-8"))
         self.assertGreater(paths["E0001"]["distance"], 0)
         self.assertEqual(paths["E0002"]["distance"], 123.0)
-        self.assertEqual(sorted(path.name for path in Path(self.folder.name).iterdir()),
-                         ["locations.json", "paths.json"])
+        self.assertEqual(
+            sorted(path.name for path in Path(self.folder.name).iterdir()),
+            ["locations.json", "paths.json"],
+        )
 
     def test_one_invalid_edge_prevents_all_file_changes(self):
         data = copy.deepcopy(PATHS)
@@ -121,5 +127,7 @@ class EdgeCalculatorCommandTests(TestCase):
             with self.assertRaisesRegex(OSError, "disk full"):
                 self.run_command()
         self.assertEqual(self.paths.read_bytes(), before)
-        self.assertEqual(sorted(path.name for path in Path(self.folder.name).iterdir()),
-                         ["locations.json", "paths.json"])
+        self.assertEqual(
+            sorted(path.name for path in Path(self.folder.name).iterdir()),
+            ["locations.json", "paths.json"],
+        )

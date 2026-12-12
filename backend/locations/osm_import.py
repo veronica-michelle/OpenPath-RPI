@@ -125,10 +125,9 @@ def _segments_intersect(a, b, c, d):
         for point, start, end in ((a, c, d), (b, c, d), (c, a, b), (d, a, b))
     ):
         return True
-    return (
-        (_orientation(a, b, c) > 0) != (_orientation(a, b, d) > 0)
-        and (_orientation(c, d, a) > 0) != (_orientation(c, d, b) > 0)
-    )
+    return (_orientation(a, b, c) > 0) != (_orientation(a, b, d) > 0) and (
+        _orientation(c, d, a) > 0
+    ) != (_orientation(c, d, b) > 0)
 
 
 def _segment_in_areas(start, end, polygons):
@@ -454,9 +453,7 @@ def new_entries(locations, paths, network_nodes, network_edges, elevations):
     existing data is only read, never changed.
     """
     if len(network_nodes) != len(elevations):
-        raise ValueError(
-            f"Expected {len(network_nodes)} elevations, received {len(elevations)}"
-        )
+        raise ValueError(f"Expected {len(network_nodes)} elevations, received {len(elevations)}")
     node_number = _next_number(locations, "N")
     edge_number = _next_number(paths, "E")
     new_ids, new_locations, new_paths = {}, {}, {}
@@ -495,8 +492,10 @@ def existing_coordinate_overlaps(locations, network_nodes):
         coordinates = point.get("coordinates")
         if not isinstance(coordinates, list) or len(coordinates) != 2:
             continue
-        if not all(isinstance(value, (int, float)) and not isinstance(value, bool)
-                   and math.isfinite(value) for value in coordinates):
+        if not all(
+            isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+            for value in coordinates
+        ):
             continue
         key = tuple(round(value, 7) for value in coordinates)
         existing.setdefault(key, node_id)
@@ -610,7 +609,8 @@ def main(argv):
         "--dry-run", action="store_true", help="show proposed additions without changing JSON files"
     )
     parser.add_argument(
-        "--allow-existing-points", action="store_true",
+        "--allow-existing-points",
+        action="store_true",
         help="permit duplicate coordinates after reviewing the overlap warning",
     )
     args = parser.parse_args(argv[1:])
