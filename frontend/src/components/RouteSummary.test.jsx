@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RouteSummary from './RouteSummary.jsx';
 
 // Fixed output so the tests don't depend on how distances are formatted.
@@ -125,5 +125,65 @@ describe('RouteSummary while tracking live', () => {
     setup({ liveTracking: true });
     expect(screen.getByText(/Distance: 500 ft/)).toBeTruthy();
     expect(screen.getByText(/Elevation: 13 ft/)).toBeTruthy();
+  });
+});
+
+describe('RouteSummary stairs badge', () => {
+  it('marks a route with no stairs as step-free', () => {
+    setup({ route: { ...route, usedStairs: false } });
+    expect(screen.getByText('Step-free route')).toBeTruthy();
+    expect(screen.queryByText('Includes stairs')).toBeNull();
+  });
+
+  it('warns when the route includes stairs', () => {
+    setup({ route: { ...route, usedStairs: true } });
+    expect(screen.getByText('Includes stairs')).toBeTruthy();
+    expect(screen.queryByText('Step-free route')).toBeNull();
+  });
+
+  it('claims nothing when the server does not say', () => {
+    setup();
+    expect(screen.queryByText('Step-free route')).toBeNull();
+    expect(screen.queryByText('Includes stairs')).toBeNull();
+  });
+});
+
+describe('RouteSummary written directions', () => {
+  const withSteps = {
+    ...route,
+    maneuvers: [
+      { type: 'turn', direction: 'left', magnitude: null, atDistance: 200 },
+      { type: 'arrive', atDistance: 500 },
+    ],
+  };
+
+  it('gives each step the distance since the previous one', () => {
+    setup({ route: withSteps, startName: 'Carnegie Building' });
+    expect(screen.getByText('Start at Carnegie Building.')).toBeTruthy();
+    expect(screen.getByText('After 200 ft, turn left.')).toBeTruthy();
+    expect(screen.getByText('After 300 ft, arrive at Lally Hall.')).toBeTruthy();
+  });
+});
+
+describe('RouteSummary copy link', () => {
+  it('copies the current page URL', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Link copied' })).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+  });
+
+  it('says so when the clipboard is unavailable', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Could not copy' })).toBeTruthy());
+  });
+
+  it('is hidden while navigating', () => {
+    setup({ navigating: true });
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
   });
 });

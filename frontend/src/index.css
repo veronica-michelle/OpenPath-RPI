@@ -127,6 +127,7 @@ button {
 
   --alert: #f28b82;
   --alert-soft: #3c1f1c;
+  --accessible-soft: oklch(30% 0.05 146);
 
   --on-accent: #0b1f3a;
   --label-halo: #0f1216;

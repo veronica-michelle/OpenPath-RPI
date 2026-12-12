@@ -1,4 +1,60 @@
+import { useEffect, useState } from 'react';
 import { formatDistance } from '../utils/metrics.js';
+import { describeSteps } from '../utils/navigation.js';
+
+// Copies the page URL, which already carries the route (see routeUrl.js),
+// so a route can be sent to a friend or saved for later.
+function CopyLinkButton() {
+  const [state, setState] = useState('idle');
+
+  useEffect(() => {
+    if (state === 'idle') return undefined;
+    const timer = setTimeout(() => setState('idle'), 2200);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+  };
+
+  const label = state === 'copied' ? 'Link copied' : state === 'failed' ? 'Could not copy' : 'Copy link';
+  return (
+    <button type="button" className={`route-share is-${state}`} onClick={copy} data-no-pan>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {state === 'copied' ? (
+          <path d="m5 12 5 5 9-10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+      </svg>
+      <span aria-live="polite">{label}</span>
+    </button>
+  );
+}
+
+// Says plainly whether the route has stairs on it. The backend reports
+// usedStairs for every route; if it is missing we say nothing rather than
+// imply the route is step-free.
+function StairsBadge({ usedStairs }) {
+  if (typeof usedStairs !== 'boolean') return null;
+  return (
+    <div className={`route-summary-badge ${usedStairs ? 'has-stairs' : 'is-step-free'}`}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {usedStairs ? (
+          <path d="M5 18v-3h4v-3h4V9h4V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d="m5 12 5 5 9-10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+      </svg>
+      {usedStairs ? 'Includes stairs' : 'Step-free route'}
+    </div>
+  );
+}
 
 export default function RouteSummary({
   route,
@@ -19,9 +75,8 @@ export default function RouteSummary({
   const directions = maneuvers.length
     ? [
         `Start at ${startName ?? 'the selected entrance'}.`,
-        ...maneuvers.map((step) => step.type === 'arrive'
-          ? `After ${formatDistance(step.atDistance)}, arrive at ${destinationName ?? 'the destination'}.`
-          : `After ${formatDistance(step.atDistance)}, turn ${step.magnitude ? `${step.magnitude} ` : ''}${step.direction}.`),
+        ...describeSteps(maneuvers, destinationName)
+          .map((step) => `After ${formatDistance(step.legFt)}, ${step.action}.`),
       ]
     : route.directions ?? [];
 
@@ -45,6 +100,10 @@ export default function RouteSummary({
           Elevation: {Math.round(route.elevationGainFt)} ft{route.steepness ? ` (${route.steepness})` : ''}
         </div>
       )}
+      <div className="route-summary-tags">
+        <StairsBadge usedStairs={route.usedStairs} />
+        {!active && <CopyLinkButton />}
+      </div>
       {directions.length > 0 && (
         <details className="route-directions">
           <summary>Written directions</summary>
