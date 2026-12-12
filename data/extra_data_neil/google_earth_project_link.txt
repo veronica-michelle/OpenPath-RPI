@@ -1,0 +1,8 @@
+https://earth.google.com/earth/d/1Rgv4mltW2XJNOtp8Yrh7GeHmvbh-uHZq?usp=sharing
+
+# Google Earth project containing informal, assorted, incomplete data from a walkaround of campus.
+# Mostly stair locations, also crosswalks, some ramps, and a few building
+
+
+# Note: May be difficult to convert to JSON as the stairs and crossings are marked as rough
+#       midpoints rather than end-to-end paths with nodes & edges.
