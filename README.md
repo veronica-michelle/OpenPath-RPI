@@ -97,6 +97,14 @@ Review imported edges and their accessibility flags against field observations
 before relying on them for travel. An OpenStreetMap walkway or elevation alone
 does not verify a route's accessibility.
 
+To propose short links from doors to the connected walkway network, run
+`python -m locations.link_entrances --dry-run` from `backend/`. This lists the
+door, nearby path point and distance without editing `paths.json`. Remove
+`--dry-run` to append the proposed links. You can set `--max` to a positive
+distance in meters; the default is 15. The command excludes construction-only
+connections from its target network. Review every proposed link on site: a
+short straight-line distance does not prove a door and walkway are connected.
+
 # Instructions:
 1. Choose or receive a GitHub issue.
 2. Create a branch for that issue.

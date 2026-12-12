@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -17,13 +18,15 @@ DEFAULT_MAX_METERS = 15.0
 
 def plan_links(locations, paths, graph, max_meters=DEFAULT_MAX_METERS):
     """Return ({edge id: edge}, [(entrance id, meters to nearest point)] too far away)."""
+    if not math.isfinite(max_meters) or max_meters <= 0:
+        raise ValueError("Maximum linking distance must be a positive finite number of meters")
     # Get the routing nodes and identify the largest connected component.
     points = routing_nodes(graph)
-    groups = components(graph)
+    groups = components(graph, skip_edge_types={"construction"})
     network = groups[0] if groups else set()
 
     # Only walkway points in the main network are eligible link targets.
-    targets = [node_id for node_id in network if points[node_id].get("type") == "path"]
+    targets = sorted(node_id for node_id in network if points[node_id].get("type") == "path")
     if not targets:
         return {}, []
 
@@ -42,8 +45,9 @@ def plan_links(locations, paths, graph, max_meters=DEFAULT_MAX_METERS):
             # Find the closest walkway point using geographic distance in meters.
             nearest = min(
                 targets,
-                key=lambda node_id: haversine_meters(
-                    lat, lng, points[node_id]["lat"], points[node_id]["lng"]
+                key=lambda node_id: (
+                    haversine_meters(lat, lng, points[node_id]["lat"], points[node_id]["lng"]),
+                    node_id,
                 ),
             )
 
@@ -82,7 +86,14 @@ def main(argv):
     parser.add_argument("locations", type=Path, nargs="?", default=LOCATIONS_PATH)
     parser.add_argument("paths", type=Path, nargs="?", default=PATHS_PATH)
     parser.add_argument("--max", type=float, default=DEFAULT_MAX_METERS, help="meters")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="report proposed links without editing paths.json"
+    )
     args = parser.parse_args(argv[1:])
+
+    if not math.isfinite(args.max) or args.max <= 0:
+        print("--max must be a positive finite number of meters", file=sys.stderr)
+        return 1
 
     # Load the existing location and edge data, then build the routing graph.
     locations = json.loads(args.locations.read_text(encoding="utf-8"))
@@ -91,12 +102,14 @@ def main(argv):
 
     # Generate and append new edges without replacing the existing entries.
     links, too_far = plan_links(locations, paths, graph, args.max)
-    append_entries(args.paths, [_format_edge(key, edge) for key, edge in links.items()])
+    if not args.dry_run:
+        append_entries(args.paths, [_format_edge(key, edge) for key, edge in links.items()])
 
     # Report each newly linked entrance and the total number of links added.
     for edge_id, edge in links.items():
         print(f"  {edge_id}: {edge['from']} -> {edge['to']}  {edge['distance']} m")
-    print(f"Linked {len(links)} entrance(s).")
+    verb = "Would link" if args.dry_run else "Linked"
+    print(f"{verb} {len(links)} entrance(s).")
 
     # List entrances that were too far away to connect automatically.
     if too_far:
