@@ -43,7 +43,10 @@ export default function SearchField({
   onNeedLocation,
   showNearestShortcut,
 }) {
-  const [text, setText] = useState(value?.name ?? '');
+  const valueKey = value ? JSON.stringify([value.id, value.name]) : null;
+  const [draft, setDraft] = useState({ valueKey, text: value?.name ?? '' });
+  const text = draft.valueKey === valueKey ? draft.text : value?.name ?? '';
+  const setText = useCallback((next) => setDraft({ valueKey, text: next }), [valueKey]);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const blurTimer = useRef(null);
@@ -52,12 +55,11 @@ export default function SearchField({
   const listId = useId();
 
   useEffect(() => {
-    setText(value?.name ?? '');
     // An external change (e.g. the swap button) can land while this field's
     // own blur-commit timer is still pending from a moment ago; without this
     // the stale timer fires afterward and overwrites the fresh value.
     clearTimeout(blurTimer.current);
-  }, [value]);
+  }, [valueKey]);
 
   const ranked = useMemo(
     () => withDistance(matchBuildings(buildings, open ? text : '', excludeId), userPosition),
@@ -77,13 +79,7 @@ export default function SearchField({
     onChange(building);
     setText(building ? building.name : '');
     setOpen(false);
-  }, [onChange]);
-
-  const clear = useCallback(() => {
-    onChange(null);
-    setText('');
-    setOpen(false);
-  }, [onChange]);
+  }, [onChange, setText]);
 
   const handleInput = useCallback((e) => {
     const next = e.target.value;
@@ -91,7 +87,7 @@ export default function SearchField({
     setOpen(true);
     setActiveIndex(0);
     if (next.trim() === '') onChange(null);
-  }, [onChange]);
+  }, [onChange, setText]);
 
   const handleFocus = useCallback(() => {
     clearTimeout(blurTimer.current);
@@ -112,7 +108,7 @@ export default function SearchField({
         setText(value?.name ?? '');
       }
     }, 120);
-  }, [buildings, commit, excludeId, onChange, text, value]);
+  }, [buildings, commit, excludeId, onChange, setText, text, value]);
 
   const activateRow = useCallback((index) => {
     if (showNearest && index === 0) {
@@ -138,7 +134,7 @@ export default function SearchField({
       setOpen(false);
       setText(value?.name ?? '');
     }
-  }, [activateRow, highlightedIndex, open, rowCount, value]);
+  }, [activateRow, highlightedIndex, open, rowCount, setText, value]);
 
   return (
     <div className={`search-field${open ? ' is-open' : ''}`} data-no-pan>
