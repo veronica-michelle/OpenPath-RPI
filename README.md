@@ -83,6 +83,11 @@ one finite elevation for every new point before either JSON file is changed.
 Both output files are staged and validated before replacement, and the first
 is restored if replacing the second fails.
 
+Add `--dry-run` to inspect the number and types of proposed additions without
+changing either JSON file. It still reads the OpenStreetMap data and requests
+elevations so the preview exercises the same calculations as a real import.
+Run the graph validator after an import: `python -m locations.validate_graph`.
+
 Review imported edges and their accessibility flags against field observations
 before relying on them for travel. An OpenStreetMap walkway or elevation alone
 does not verify a route's accessibility.

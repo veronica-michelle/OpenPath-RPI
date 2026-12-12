@@ -585,6 +585,9 @@ def main(argv):
     parser.add_argument("locations", type=Path)
     parser.add_argument("paths", type=Path)
     parser.add_argument("--osm-file", type=Path, help="saved OpenStreetMap map.json download")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="show proposed additions without changing JSON files"
+    )
     args = parser.parse_args(argv[1:])
 
     areas = read_areas(args.kml)
@@ -611,15 +614,19 @@ def main(argv):
     if clashes:
         print(f"New ids already in use: {', '.join(sorted(clashes))}")
         return 1
-    append_entries_pair(
-        args.locations,
-        [_format_point(point) for point in new_locations.values()],
-        args.paths,
-        [_format_edge(key, edge) for key, edge in new_paths.items()],
-    )
+    location_entries = [_format_point(point) for point in new_locations.values()]
+    path_entries = [_format_edge(key, edge) for key, edge in new_paths.items()]
+    if args.dry_run:
+        # Exercise the same rendering and JSON checks as a real append, without
+        # writing a preview over either source file.
+        json.loads(_render_entries(args.locations.read_text(encoding="utf-8"), location_entries))
+        json.loads(_render_entries(args.paths.read_text(encoding="utf-8"), path_entries))
+    else:
+        append_entries_pair(args.locations, location_entries, args.paths, path_entries)
 
     print(f"Areas: {', '.join(areas)}")
-    print(f"Added {len(network_nodes)} path points and {len(network_edges)} edges.")
+    verb = "Would add" if args.dry_run else "Added"
+    print(f"{verb} {len(new_locations)} path points and {len(new_paths)} edges.")
     for flag in ("stairs", "ramp", "paved", "closed"):
         count = sum(edge["features"][flag] for edge in network_edges)
         print(f"  {flag}: {count} edge(s)")
