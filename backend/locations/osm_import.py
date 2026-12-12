@@ -69,11 +69,55 @@ def inside(point, polygon):
     lat, lng = point
     result = False
     for (lat1, lng1), (lat2, lng2) in zip(polygon, polygon[1:] + polygon[:1]):
+        if _on_segment(point, (lat1, lng1), (lat2, lng2)):
+            return True
         if (lat1 > lat) != (lat2 > lat):
             crossing = lng1 + (lat - lat1) * (lng2 - lng1) / (lat2 - lat1)
             if lng < crossing:
                 result = not result
     return result
+
+
+def _on_segment(point, start, end):
+    """Include a point on a polygon boundary in the mapped area."""
+    py, px = point
+    ay, ax = start
+    by, bx = end
+    cross = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+    scale = max(abs(bx - ax), abs(by - ay), 1e-12)
+    return abs(cross) <= 1e-12 * scale and (
+        min(ax, bx) <= px <= max(ax, bx) and min(ay, by) <= py <= max(ay, by)
+    )
+
+
+def _orientation(a, b, c):
+    return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])
+
+
+def _segments_intersect(a, b, c, d):
+    """Check two latitude/longitude segments, including touching endpoints."""
+    if any(
+        _on_segment(point, start, end)
+        for point, start, end in ((a, c, d), (b, c, d), (c, a, b), (d, a, b))
+    ):
+        return True
+    return (
+        (_orientation(a, b, c) > 0) != (_orientation(a, b, d) > 0)
+        and (_orientation(c, d, a) > 0) != (_orientation(c, d, b) > 0)
+    )
+
+
+def _segment_in_areas(start, end, polygons):
+    """Keep a walkway that crosses an area even when both nodes are outside."""
+    for polygon in polygons:
+        if inside(start, polygon) or inside(end, polygon):
+            return True
+        if any(
+            _segments_intersect(start, end, a, b)
+            for a, b in zip(polygon, polygon[1:] + polygon[:1])
+        ):
+            return True
+    return False
 
 
 def bounding_box(areas, padding=0.0005):
@@ -232,8 +276,9 @@ def _connect(runs, osm, coords, limit_m=400):
         walkway = is_walkway(tags)
         if not walkway and not is_walkable_road(tags):
             continue
-        nodes = [node_id for node_id in way["nodes"] if node_id in coords]
-        for a, b in zip(nodes, nodes[1:]):
+        for a, b in zip(way["nodes"], way["nodes"][1:]):
+            if a not in coords or b not in coords:
+                continue
             graph.setdefault(a, []).append((b, tags, not walkway))
             graph.setdefault(b, []).append((a, tags, not walkway))
 
@@ -286,10 +331,14 @@ def build_network(osm, areas):
     for way in osm["elements"]:
         if way["type"] != "way" or not is_walkway(way.get("tags", {})):
             continue
-        nodes = [node_id for node_id in way["nodes"] if node_id in coords]
         current = []
-        for a, b in zip(nodes, nodes[1:]):
-            if in_area[a] or in_area[b]:
+        for a, b in zip(way["nodes"], way["nodes"][1:]):
+            if a not in coords or b not in coords:
+                if current:
+                    runs.append((way["tags"], current))
+                    current = []
+                continue
+            if in_area[a] or in_area[b] or _segment_in_areas(coords[a], coords[b], polygons):
                 if not current:
                     current = [a]
                 current.append(b)

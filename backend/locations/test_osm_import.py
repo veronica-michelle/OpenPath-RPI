@@ -12,6 +12,8 @@ from .osm_import import (
     build_network,
     edge_features,
     inside,
+    is_walkable_road,
+    is_walkway,
     new_entries,
     simplify,
 )
@@ -35,6 +37,11 @@ class GeometryTests(TestCase):
         self.assertTrue(inside((0.0005, 0.0005), SQUARE))
         self.assertFalse(inside((0.002, 0.0005), SQUARE))
 
+    def test_polygon_boundary_counts_as_inside(self):
+        for point in ((0.0, 0.0), (0.0, 0.0005), (0.0005, 0.001)):
+            with self.subTest(point=point):
+                self.assertTrue(inside(point, SQUARE))
+
     def test_simplify_drops_points_on_a_straight_line_only(self):
         straight = [(0.0, 0.0), (0.0, 0.0001), (0.0, 0.0002)]
         self.assertEqual(simplify(straight), [0, 2])
@@ -51,6 +58,78 @@ class FeatureTests(TestCase):
 
 
 class NetworkTests(TestCase):
+    def test_way_with_missing_middle_node_does_not_invent_an_edge(self):
+        data = osm(
+            {1: (0.0002, 0.0002), 3: (0.0002, 0.0008)},
+            [([1, 2, 3], {"highway": "footway"})],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual(points, [])
+        self.assertEqual(edges, [])
+
+    def test_missing_node_splits_a_way_without_discarding_valid_segments(self):
+        data = osm(
+            {
+                1: (0.0002, 0.0001),
+                2: (0.0002, 0.0003),
+                4: (0.0002, 0.0007),
+                5: (0.0002, 0.0009),
+            },
+            [([1, 2, 3, 4, 5], {"highway": "footway"})],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual({point_id for point_id, _ in points}, {1, 2})
+        self.assertEqual([(edge["from"], edge["to"]) for edge in edges], [(1, 2)])
+
+    def test_way_crossing_area_with_both_nodes_outside_is_kept(self):
+        data = osm(
+            {1: (0.0005, -0.0002), 2: (0.0005, 0.0012)},
+            [([1, 2], {"highway": "footway"})],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual({point_id for point_id, _ in points}, {1, 2})
+        self.assertEqual(len(edges), 1)
+
+    def test_way_outside_area_stays_excluded(self):
+        data = osm(
+            {1: (0.002, -0.0002), 2: (0.002, 0.0012)},
+            [([1, 2], {"highway": "footway"})],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual((points, edges), ([], []))
+
+    def test_diagonal_touching_polygon_corner_is_kept(self):
+        data = osm(
+            {1: (-0.001, 0.001), 2: (0.001, -0.001)},
+            [([1, 2], {"highway": "footway"})],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual(len(points), 2)
+        self.assertEqual(len(edges), 1)
+
+    def test_missing_road_node_cannot_connect_separate_walkways(self):
+        data = osm(
+            {
+                1: (0.0002, 0.0002),
+                2: (0.0002, 0.0003),
+                4: (0.0002, 0.0007),
+                5: (0.0002, 0.0008),
+            },
+            [
+                ([1, 2], {"highway": "footway"}),
+                ([4, 5], {"highway": "footway"}),
+                ([2, 3, 4], {"highway": "service"}),
+            ],
+        )
+        points, edges = build_network(data, {"Area": SQUARE})
+        self.assertEqual(len(edges), 1)
+        self.assertEqual({point_id for point_id, _ in points}, {1, 2})
+
+    def test_private_and_motor_only_ways_do_not_expand_network(self):
+        self.assertFalse(is_walkway({"highway": "footway", "access": "private"}))
+        self.assertFalse(is_walkable_road({"highway": "motorway"}))
+        self.assertFalse(is_walkable_road({"highway": "service", "foot": "no"}))
+
     def test_keeps_walkways_in_areas_and_joins_pieces_by_road(self):
         nodes = {
             1: (0.0002, 0.0002),
