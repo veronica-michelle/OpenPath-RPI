@@ -6,6 +6,7 @@ import { pathLengthFeet, sampleAlongPathGeo, nearestPointOnRoute, bearingBetween
 import { currentInstruction } from '../utils/navigation.js';
 import InstructionBanner from './InstructionBanner.jsx';
 import LocateControl from './LocateControl.jsx';
+import MapLegend from './MapLegend.jsx';
 import ZoomControls from './ZoomControls.jsx';
 
 // Turn-by-turn camera: closer than any overview fit, puck held low so most
@@ -350,10 +351,12 @@ export default function BoardMap({
               [nodesById[edge.b].lat, nodesById[edge.b].lng],
             ]}
             pathOptions={{
-              color: edge.type === 'stairs' ? 'var(--map-path-stairs)' : 'var(--map-accent)',
+              color: edge.type === 'construction'
+                ? 'var(--alert)'
+                : edge.type === 'stairs' ? 'var(--map-path-stairs)' : 'var(--map-accent)',
               weight: edge.type === 'stairs' ? 3 : 4,
-              opacity: edge.type === 'stairs' ? 0.55 : 0.35,
-              dashArray: edge.type === 'stairs' ? '1 9' : undefined,
+              opacity: edge.type === 'construction' ? 0.75 : edge.type === 'stairs' ? 0.55 : 0.35,
+              dashArray: edge.type === 'construction' ? '6 8' : edge.type === 'stairs' ? '1 9' : undefined,
               lineCap: 'round',
             }}
           />
@@ -462,6 +465,8 @@ export default function BoardMap({
           </>
         )}
       </MapContainer>
+
+      <MapLegend showRoute={Boolean(route)} hidden={navigating || liveTracking} />
 
       {(navigating || liveTracking) && <InstructionBanner instruction={instruction} destinationName={destinationName} />}
 
