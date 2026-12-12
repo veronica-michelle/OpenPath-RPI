@@ -131,6 +131,47 @@ class ImportCommandTests(TestCase):
         self.assertEqual(self.locations.read_text(encoding="utf-8"), self.original_locations)
         self.assertEqual(self.paths.read_text(encoding="utf-8"), self.original_paths)
 
+    def test_malformed_osm_file_stops_before_elevation_or_file_changes(self):
+        for contents in ("{broken", '{"elements": [{"type": "way", "nodes": [1]}]}'):
+            with self.subTest(contents=contents):
+                self.osm.write_text(contents, encoding="utf-8")
+                errors = io.StringIO()
+                with (
+                    patch("locations.osm_import.fetch_elevations") as fetch,
+                    contextlib.redirect_stderr(errors),
+                ):
+                    result = main(
+                        [
+                            "osm_import",
+                            str(self.kml),
+                            str(self.locations),
+                            str(self.paths),
+                            "--osm-file",
+                            str(self.osm),
+                        ]
+                    )
+                self.assertEqual(result, 1)
+                self.assertIn("OpenStreetMap data", errors.getvalue())
+                fetch.assert_not_called()
+                self.assertEqual(
+                    self.locations.read_text(encoding="utf-8"), self.original_locations
+                )
+                self.assertEqual(self.paths.read_text(encoding="utf-8"), self.original_paths)
+
+    def test_malformed_kml_stops_before_fetching_osm_or_file_changes(self):
+        self.kml.write_text("<kml>", encoding="utf-8")
+        errors = io.StringIO()
+        with (
+            patch("locations.osm_import.fetch_osm") as fetch,
+            contextlib.redirect_stderr(errors),
+        ):
+            result = main(["osm_import", str(self.kml), str(self.locations), str(self.paths)])
+        self.assertEqual(result, 1)
+        self.assertIn("Could not read campus KML", errors.getvalue())
+        fetch.assert_not_called()
+        self.assertEqual(self.locations.read_text(encoding="utf-8"), self.original_locations)
+        self.assertEqual(self.paths.read_text(encoding="utf-8"), self.original_paths)
+
     def test_second_import_stops_before_fetching_or_writing(self):
         self.run_command()
         first_locations = self.locations.read_bytes()

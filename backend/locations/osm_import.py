@@ -166,6 +166,46 @@ def fetch_osm(areas):
     return _get_json(OSM_MAP_URL.format(bbox))
 
 
+def validate_osm_payload(osm):
+    """Reject malformed map downloads before extracting paths or editing files."""
+    if not isinstance(osm, dict) or not isinstance(osm.get("elements"), list):
+        raise ValueError("OpenStreetMap response needs an elements array")
+    seen_nodes = set()
+    for index, element in enumerate(osm["elements"]):
+        if not isinstance(element, dict):
+            raise ValueError(f"OpenStreetMap element #{index} is not an object")
+        kind = element.get("type")
+        if kind == "node":
+            node_id = element.get("id")
+            if not isinstance(node_id, int) or isinstance(node_id, bool):
+                raise ValueError(f"OpenStreetMap node #{index} has an invalid id")
+            if node_id in seen_nodes:
+                raise ValueError(f"Duplicate OpenStreetMap node id {node_id}")
+            seen_nodes.add(node_id)
+            for field, limit in (("lat", 90), ("lon", 180)):
+                value = element.get(field)
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                    or abs(value) > limit
+                ):
+                    raise ValueError(f"OpenStreetMap node {node_id} has invalid {field}")
+        elif kind == "way":
+            nodes = element.get("nodes")
+            if (
+                not isinstance(nodes, list)
+                or len(nodes) < 2
+                or any(
+                    not isinstance(node_id, int) or isinstance(node_id, bool) for node_id in nodes
+                )
+            ):
+                raise ValueError(f"OpenStreetMap way #{index} needs at least two node ids")
+            tags = element.get("tags", {})
+            if not isinstance(tags, dict):
+                raise ValueError(f"OpenStreetMap way #{index} has invalid tags")
+
+
 def is_walkway(tags):
     """True for ways a pedestrian may use, excluding indoor corridors."""
     if tags.get("indoor") == "yes" or tags.get("highway") == "corridor":
@@ -339,6 +379,7 @@ def build_network(osm, areas):
     off from the rest are then joined along the shortest OSM way, which may be a
     street without a mapped sidewalk or a walkway just outside the areas.
     """
+    validate_osm_payload(osm)
     coords = {
         element["id"]: (element["lat"], element["lon"])
         for element in osm["elements"]
@@ -615,15 +656,27 @@ def main(argv):
     )
     args = parser.parse_args(argv[1:])
 
-    areas = read_areas(args.kml)
+    try:
+        areas = read_areas(args.kml)
+    except (OSError, ValueError, ETG.ParseError) as error:
+        print(f"Could not read campus KML: {error}", file=sys.stderr)
+        return 1
     if not areas:
         print(f"No polygons found in {args.kml}")
         return 1
-    if args.osm_file:
-        osm = json.loads(args.osm_file.read_text(encoding="utf-8"))
-    else:
-        osm = fetch_osm(areas)
-    network_nodes, network_edges = build_network(osm, areas)
+    try:
+        if args.osm_file:
+            osm = json.loads(args.osm_file.read_text(encoding="utf-8"))
+        else:
+            osm = fetch_osm(areas)
+    except (OSError, ValueError) as error:
+        print(f"Could not load OpenStreetMap data: {error}", file=sys.stderr)
+        return 1
+    try:
+        network_nodes, network_edges = build_network(osm, areas)
+    except ValueError as error:
+        print(f"Could not read OpenStreetMap data: {error}", file=sys.stderr)
+        return 1
     locations = json.loads(args.locations.read_text(encoding="utf-8"))
     paths = json.loads(args.paths.read_text(encoding="utf-8"))
     overlaps = existing_coordinate_overlaps(locations, network_nodes)

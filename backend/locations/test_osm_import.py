@@ -23,6 +23,7 @@ from .osm_import import (
     new_entries,
     read_areas,
     simplify,
+    validate_osm_payload,
 )
 
 SQUARE = [(0.0, 0.0), (0.0, 0.001), (0.001, 0.001), (0.001, 0.0)]
@@ -138,6 +139,45 @@ class FeatureTests(TestCase):
 
 
 class NetworkTests(TestCase):
+    def test_openstreetmap_response_requires_an_elements_array(self):
+        for invalid in (None, [], {}, {"elements": None}, {"elements": {}}):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "elements array"):
+                    validate_osm_payload(invalid)
+
+    def test_openstreetmap_nodes_require_distinct_ids_and_earth_coordinates(self):
+        valid_node = {"type": "node", "id": 1, "lat": 42.0, "lon": -73.0}
+        cases = [
+            ({**valid_node, "id": True}, "invalid id"),
+            ({**valid_node, "lat": None}, "invalid lat"),
+            ({**valid_node, "lat": math.nan}, "invalid lat"),
+            ({**valid_node, "lat": 91}, "invalid lat"),
+            ({**valid_node, "lon": -181}, "invalid lon"),
+        ]
+        for node, message in cases:
+            with self.subTest(node=node):
+                with self.assertRaisesRegex(ValueError, message):
+                    validate_osm_payload({"elements": [node]})
+        with self.assertRaisesRegex(ValueError, "Duplicate OpenStreetMap node id 1"):
+            validate_osm_payload({"elements": [valid_node, valid_node]})
+
+    def test_openstreetmap_ways_require_nodes_and_object_tags(self):
+        cases = [
+            ({"type": "way", "nodes": None}, "node ids"),
+            ({"type": "way", "nodes": [1]}, "node ids"),
+            ({"type": "way", "nodes": [1, True]}, "node ids"),
+            ({"type": "way", "nodes": [1, 2], "tags": []}, "invalid tags"),
+        ]
+        for way, message in cases:
+            with self.subTest(way=way):
+                with self.assertRaisesRegex(ValueError, message):
+                    validate_osm_payload({"elements": [way]})
+
+    def test_unsupported_relation_elements_are_ignored(self):
+        payload = {"elements": [{"type": "relation", "id": 7}]}
+        self.assertIsNone(validate_osm_payload(payload))
+        self.assertEqual(build_network(payload, {"Area": SQUARE}), ([], []))
+
     def test_way_with_missing_middle_node_does_not_invent_an_edge(self):
         data = osm(
             {1: (0.0002, 0.0002), 3: (0.0002, 0.0008)},
