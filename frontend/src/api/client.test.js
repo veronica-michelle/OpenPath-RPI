@@ -32,7 +32,7 @@ const validRoute = {
 
 describe('campus API client', () => {
   it('loads the map with a caller-provided abort signal', async () => {
-    const map = { nodes: [{ id: 'L01' }], edges: [] };
+    const map = { nodes: [{ id: 'N001', type: 'path', lat: 42, lng: -73 }], edges: [] };
     const fetch = mockFetch(response(200, map));
     const signal = new AbortController().signal;
     await expect(fetchMap(signal)).resolves.toEqual(map);
