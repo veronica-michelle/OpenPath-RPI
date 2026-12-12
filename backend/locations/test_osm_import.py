@@ -21,10 +21,35 @@ from .osm_import import (
     is_walkway,
     main,
     new_entries,
+    read_areas,
     simplify,
 )
 
 SQUARE = [(0.0, 0.0), (0.0, 0.001), (0.001, 0.001), (0.001, 0.0)]
+
+
+def kml_area(name, coordinates, inner_coordinates=None):
+    inner = (
+        f"<innerBoundaryIs><LinearRing><coordinates>{inner_coordinates}</coordinates>"
+        "</LinearRing></innerBoundaryIs>"
+        if inner_coordinates else ""
+    )
+    return (
+        f"<Placemark><name>{name}</name><Polygon><outerBoundaryIs><LinearRing>"
+        f"<coordinates>{coordinates}</coordinates></LinearRing></outerBoundaryIs>"
+        f"{inner}</Polygon></Placemark>"
+    )
+
+
+def read_sample_kml(*placemarks):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "areas.kml"
+        path.write_text(
+            '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
+            + "".join(placemarks) + "</Document></kml>",
+            encoding="utf-8",
+        )
+        return read_areas(path)
 
 
 def osm(nodes, ways):
@@ -39,6 +64,48 @@ def osm(nodes, ways):
 
 
 class GeometryTests(TestCase):
+    def test_repository_kml_has_usable_campus_polygons(self):
+        path = Path(__file__).resolve().parents[2] / "data" / "rpi_map.kml"
+        areas = read_areas(path)
+        self.assertGreaterEqual(len(areas), 6)
+        self.assertIn("Old Academic Campus", areas)
+        self.assertTrue(all(len(points) >= 3 for points in areas.values()))
+        self.assertTrue(all(42.0 < lat < 43.0 and -74.0 < lng < -73.0
+                            for polygon in areas.values() for lat, lng in polygon))
+
+    def test_kml_uses_outer_boundary_and_ignores_non_polygons(self):
+        areas = read_sample_kml(
+            kml_area(
+                "Campus",
+                "-73,42,0 -72,42,0 -72,43,0 -73,42,0",
+                "-72.9,42.1 -72.8,42.1 -72.8,42.2 -72.9,42.1",
+            ),
+            "<Placemark><name>Building</name><Point><coordinates>-73,42</coordinates>"
+            "</Point></Placemark>",
+        )
+        self.assertEqual(areas, {"Campus": [(42.0, -73.0), (42.0, -72.0), (43.0, -72.0)]})
+
+    def test_kml_keeps_same_named_polygons_separate(self):
+        polygon = "-73,42 -72,42 -72,43"
+        areas = read_sample_kml(kml_area("Campus", polygon), kml_area("Campus", polygon))
+        self.assertEqual(list(areas), ["Campus", "Campus (2)"])
+
+    def test_kml_normalizes_whitespace_in_area_names(self):
+        areas = read_sample_kml(kml_area("North  Campus\n Area", "-73,42 -72,42 -72,43"))
+        self.assertEqual(list(areas), ["North Campus Area"])
+
+    def test_kml_requires_three_distinct_points(self):
+        for coordinates in ("", "-73,42", "-73,42 -72,42 -73,42"):
+            with self.subTest(coordinates=coordinates):
+                with self.assertRaisesRegex(ValueError, "three distinct points"):
+                    read_sample_kml(kml_area("Bad", coordinates))
+
+    def test_kml_rejects_invalid_or_out_of_range_coordinates(self):
+        for bad in ("nope", "-73,nope", "-73,91", "-181,42", "nan,42"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(ValueError, "KML area 'Bad'"):
+                    read_sample_kml(kml_area("Bad", f"-73,42 -72,42 {bad}"))
+
     def test_inside(self):
         self.assertTrue(inside((0.0005, 0.0005), SQUARE))
         self.assertFalse(inside((0.002, 0.0005), SQUARE))

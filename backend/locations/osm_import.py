@@ -52,18 +52,39 @@ ELEVATION_BATCH = 100
 
 def read_areas(kml_path):
     """Return {area name: [(lat, lng), ...]} for every polygon in the KML."""
-    root = ET.parse(kml_path).getroot()
+    root = ETG.parse(kml_path).getroot()
     areas = {}
     for placemark in root.iterfind(".//kml:Placemark", KML_NS):
-        ring = placemark.find(".//kml:Polygon//kml:coordinates", KML_NS)
+        ring = placemark.find(
+            ".//kml:Polygon/kml:outerBoundaryIs/kml:LinearRing/kml:coordinates", KML_NS
+        )
         if ring is None:
             continue
-        name = " ".join(placemark.findtext("kml:name", "", KML_NS).split())
+        name = " ".join(placemark.findtext("kml:name", "", KML_NS).split()) or "Unnamed area"
         points = []
-        for triple in ring.text.split():
-            lng, lat = (float(value) for value in triple.split(",")[:2])
+        for triple in (ring.text or "").split():
+            values = triple.split(",")
+            if len(values) < 2:
+                raise ValueError(f"Invalid coordinates in KML area {name!r}: {triple!r}")
+            try:
+                lng, lat = (float(value) for value in values[:2])
+            except ValueError as error:
+                raise ValueError(f"Invalid coordinates in KML area {name!r}: {triple!r}") from error
+            if not all(math.isfinite(value) for value in (lat, lng)) or not (
+                -90 <= lat <= 90 and -180 <= lng <= 180
+            ):
+                raise ValueError(f"Coordinates outside Earth in KML area {name!r}: {triple!r}")
             points.append((lat, lng))
-        areas[name] = points
+        if points and points[0] == points[-1]:
+            points.pop()
+        if len(set(points)) < 3:
+            raise ValueError(f"KML area {name!r} needs at least three distinct points")
+        unique_name = name
+        number = 2
+        while unique_name in areas:
+            unique_name = f"{name} ({number})"
+            number += 1
+        areas[unique_name] = points
     return areas
 
 

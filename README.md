@@ -73,6 +73,20 @@ have not been verified as real walkways or accessibility information. Many
 path points still have no connections. Replace the placeholders with surveyed
 data before using the app for navigation.
 
+### Importing campus walkway geometry
+
+From `backend/`, run `python -m locations.osm_import ../data/rpi_map.kml
+../data/locations.json ../data/paths.json` to add OpenStreetMap walkway points
+within the KML campus polygons. Use `--osm-file map.json` to work from a saved
+OpenStreetMap response. The importer fetches elevation separately; it requires
+one finite elevation for every new point before either JSON file is changed.
+Both output files are staged and validated before replacement, and the first
+is restored if replacing the second fails.
+
+Review imported edges and their accessibility flags against field observations
+before relying on them for travel. An OpenStreetMap walkway or elevation alone
+does not verify a route's accessibility.
+
 # Instructions:
 1. Choose or receive a GitHub issue.
 2. Create a branch for that issue.
