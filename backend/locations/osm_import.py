@@ -9,8 +9,11 @@ import argparse
 import heapq
 import json
 import math
+import os
 import re
+import shutil
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -479,16 +482,80 @@ def _format_edge(edge_id, edge):
     return f'    "{edge_id}": {body}'
 
 
-def append_entries(path, entries):
-    """Add entries before the closing brace so existing lines stay byte-for-byte the same."""
+def _render_entries(text, entries):
+    """Append object members while retaining the formatting of existing entries."""
     if not entries:
-        return
-    text = path.read_text(encoding="utf-8").rstrip()
+        return text
+    text = text.rstrip()
     if not text.endswith("}"):
-        raise ValueError(f"{path} does not end with a JSON object")
+        raise ValueError("Data file does not end with a JSON object")
     body = text[:-1].rstrip()
     separator = "\n" if body.endswith("{") else ",\n"
-    path.write_text(body + separator + ",\n".join(entries) + "\n}\n", encoding="utf-8")
+    return body + separator + ",\n".join(entries) + "\n}\n"
+
+
+def append_entries(path, entries):
+    """Add entries to one file without reformatting existing members."""
+    if entries:
+        replacement = _render_entries(path.read_text(encoding="utf-8"), entries)
+        path.write_text(replacement, encoding="utf-8")
+
+
+def _temporary_copy(path, content=None):
+    """Stage a replacement or backup next to its destination for os.replace."""
+    descriptor, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    staged = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as output:
+            if content is None:
+                with path.open("rb") as source:
+                    shutil.copyfileobj(source, output)
+            else:
+                output.write(content.encode("utf-8"))
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
+    return staged
+
+
+def append_entries_pair(locations_path, location_entries, paths_path, path_entries):
+    """Stage both JSON files, then roll the first back if the second replace fails."""
+    if not location_entries and not path_entries:
+        return
+    changes = [
+        (locations_path, location_entries),
+        (paths_path, path_entries),
+    ]
+    staged = []
+    backup = None
+    try:
+        for path, entries in changes:
+            original = path.read_text(encoding="utf-8")
+            replacement = _render_entries(original, entries)
+            # Validate before changing either file, including the generated members.
+            json.loads(replacement)
+            staged.append(_temporary_copy(path, replacement))
+        backup = _temporary_copy(locations_path)
+        os.replace(staged[0], locations_path)
+        try:
+            os.replace(staged[1], paths_path)
+        except BaseException:
+            try:
+                os.replace(backup, locations_path)
+            except OSError as error:
+                # Leave the original bytes available for manual recovery.
+                saved_backup = backup
+                backup = None
+                raise OSError(
+                    f"Could not restore {locations_path}; original saved at {saved_backup}"
+                ) from error
+            backup = None
+            raise
+    finally:
+        for path in staged:
+            path.unlink(missing_ok=True)
+        if backup is not None:
+            backup.unlink(missing_ok=True)
 
 
 def main(argv):
@@ -523,8 +590,12 @@ def main(argv):
     if clashes:
         print(f"New ids already in use: {', '.join(sorted(clashes))}")
         return 1
-    append_entries(args.locations, [_format_point(point) for point in new_locations.values()])
-    append_entries(args.paths, [_format_edge(key, edge) for key, edge in new_paths.items()])
+    append_entries_pair(
+        args.locations,
+        [_format_point(point) for point in new_locations.values()],
+        args.paths,
+        [_format_edge(key, edge) for key, edge in new_paths.items()],
+    )
 
     print(f"Areas: {', '.join(areas)}")
     print(f"Added {len(network_nodes)} path points and {len(network_edges)} edges.")

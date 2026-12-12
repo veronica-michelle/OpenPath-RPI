@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import tempfile
 from pathlib import Path
 from unittest import TestCase
@@ -11,6 +12,7 @@ from .osm_import import (
     _format_edge,
     _format_point,
     append_entries,
+    append_entries_pair,
     build_network,
     edge_features,
     fetch_elevations,
@@ -163,6 +165,116 @@ class NetworkTests(TestCase):
 
 
 class OutputTests(TestCase):
+    def test_pair_append_updates_both_files_with_valid_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locations_path = Path(folder) / "locations.json"
+            paths_path = Path(folder) / "paths.json"
+            locations_path.write_text('{"N001": {"id": "N001"}}\n', encoding="utf-8")
+            paths_path.write_text("{}\n", encoding="utf-8")
+            append_entries_pair(
+                locations_path,
+                ['    "N002": {"id": "N002"}'],
+                paths_path,
+                ['    "E0001": {"from": "N001", "to": "N002"}'],
+            )
+            self.assertEqual(set(json.loads(locations_path.read_text(encoding="utf-8"))),
+                             {"N001", "N002"})
+            self.assertEqual(set(json.loads(paths_path.read_text(encoding="utf-8"))), {"E0001"})
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
+                             ["locations.json", "paths.json"])
+
+    def test_pair_append_preserves_both_files_if_generated_json_is_invalid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locations_path = Path(folder) / "locations.json"
+            paths_path = Path(folder) / "paths.json"
+            original_locations = '{"N001": {"id": "N001"}}\n'
+            original_paths = "{}\n"
+            locations_path.write_text(original_locations, encoding="utf-8")
+            paths_path.write_text(original_paths, encoding="utf-8")
+            with self.assertRaises(json.JSONDecodeError):
+                append_entries_pair(
+                    locations_path,
+                    ['    "N002": {"id": "N002"}'],
+                    paths_path,
+                    ['    "E0001": {"from": }'],
+                )
+            self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)
+            self.assertEqual(paths_path.read_text(encoding="utf-8"), original_paths)
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
+                             ["locations.json", "paths.json"])
+
+    def test_pair_append_restores_locations_if_paths_replace_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locations_path = Path(folder) / "locations.json"
+            paths_path = Path(folder) / "paths.json"
+            original_locations = '{"N001": {"id": "N001"}}\n'
+            original_paths = "{}\n"
+            locations_path.write_text(original_locations, encoding="utf-8")
+            paths_path.write_text(original_paths, encoding="utf-8")
+            replace = os.replace
+            failed = False
+
+            def fail_second_replace(source, target):
+                nonlocal failed
+                if target == paths_path and not failed:
+                    failed = True
+                    raise OSError("disk full")
+                replace(source, target)
+
+            with patch("locations.osm_import.os.replace", side_effect=fail_second_replace):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    append_entries_pair(
+                        locations_path,
+                        ['    "N002": {"id": "N002"}'],
+                        paths_path,
+                        ['    "E0001": {"from": "N001", "to": "N002"}'],
+                    )
+            self.assertTrue(failed)
+            self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)
+            self.assertEqual(paths_path.read_text(encoding="utf-8"), original_paths)
+            self.assertEqual(sorted(path.name for path in Path(folder).iterdir()),
+                             ["locations.json", "paths.json"])
+
+    def test_pair_append_with_no_entries_does_not_touch_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locations_path = Path(folder) / "locations.json"
+            paths_path = Path(folder) / "paths.json"
+            locations_path.write_text("{}\n", encoding="utf-8")
+            paths_path.write_text("{}\n", encoding="utf-8")
+            with patch("locations.osm_import.os.replace") as replace:
+                append_entries_pair(locations_path, [], paths_path, [])
+            replace.assert_not_called()
+
+    def test_pair_append_keeps_backup_if_rollback_itself_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            locations_path = Path(folder) / "locations.json"
+            paths_path = Path(folder) / "paths.json"
+            original = '{"N001": {"id": "N001"}}\n'
+            locations_path.write_text(original, encoding="utf-8")
+            paths_path.write_text("{}\n", encoding="utf-8")
+            replace = os.replace
+            calls = 0
+
+            def fail_commit_and_restore(source, target):
+                nonlocal calls
+                calls += 1
+                if calls >= 2:
+                    raise OSError("replace failed")
+                replace(source, target)
+
+            with patch("locations.osm_import.os.replace", side_effect=fail_commit_and_restore):
+                with self.assertRaisesRegex(OSError, "original saved at"):
+                    append_entries_pair(
+                        locations_path,
+                        ['    "N002": {"id": "N002"}'],
+                        paths_path,
+                        ['    "E0001": {"from": "N001", "to": "N002"}'],
+                    )
+            backup_paths = [path for path in Path(folder).iterdir()
+                            if path.name.startswith(".locations.json.")]
+            self.assertEqual(len(backup_paths), 1)
+            self.assertEqual(backup_paths[0].read_text(encoding="utf-8"), original)
+
     def test_elevation_batches_match_requested_points(self):
         points = [(42.0 + index / 10000, -73.0) for index in range(101)]
         responses = [
