@@ -395,9 +395,24 @@ def fetch_elevations(points):
     for start in range(0, len(points), ELEVATION_BATCH):
         batch = points[start : start + ELEVATION_BATCH]
         query = urllib.parse.quote("|".join(f"{lat:.7f},{lng:.7f}" for lat, lng in batch), "|,")
-        results = _get_json(ELEVATION_URL.format(query))["results"]
-        elevations.extend(result["elevation"] for result in results)
-        time.sleep(1.1)
+        payload = _get_json(ELEVATION_URL.format(query))
+        results = payload.get("results") if isinstance(payload, dict) else None
+        if not isinstance(results, list) or len(results) != len(batch):
+            raise ValueError(
+                f"Elevation service returned {len(results) if isinstance(results, list) else 'no'} "
+                f"results for {len(batch)} points starting at index {start}"
+            )
+        for index, result in enumerate(results, start=start):
+            elevation = result.get("elevation") if isinstance(result, dict) else None
+            if (
+                isinstance(elevation, bool)
+                or not isinstance(elevation, (int, float))
+                or not math.isfinite(elevation)
+            ):
+                raise ValueError(f"Invalid elevation for point at index {index}: {elevation!r}")
+            elevations.append(elevation)
+        if start + len(batch) < len(points):
+            time.sleep(1.1)
     return elevations
 
 
@@ -414,6 +429,10 @@ def new_entries(locations, paths, network_nodes, network_edges, elevations):
     Returns (new points, new edges) as dicts in the data files' format; the
     existing data is only read, never changed.
     """
+    if len(network_nodes) != len(elevations):
+        raise ValueError(
+            f"Expected {len(network_nodes)} elevations, received {len(elevations)}"
+        )
     node_number = _next_number(locations, "N")
     edge_number = _next_number(paths, "E")
     new_ids, new_locations, new_paths = {}, {}, {}
@@ -429,7 +448,10 @@ def new_entries(locations, paths, network_nodes, network_edges, elevations):
     for edge in network_edges:
         edge_id = f"E{edge_number:04d}"
         edge_number += 1
-        start, end = new_ids[edge["from"]], new_ids[edge["to"]]
+        try:
+            start, end = new_ids[edge["from"]], new_ids[edge["to"]]
+        except KeyError as error:
+            raise ValueError(f"Edge refers to an unnumbered OSM node: {error.args[0]}") from error
         _, gradient = measure_edge(new_locations, start, end)
         new_paths[edge_id] = {
             "from": start,
@@ -486,7 +508,11 @@ def main(argv):
     else:
         osm = fetch_osm(areas)
     network_nodes, network_edges = build_network(osm, areas)
-    elevations = fetch_elevations([point for _, point in network_nodes])
+    try:
+        elevations = fetch_elevations([point for _, point in network_nodes])
+    except (OSError, ValueError) as error:
+        print(f"Could not fetch complete elevation data: {error}", file=sys.stderr)
+        return 1
 
     locations = json.loads(args.locations.read_text(encoding="utf-8"))
     paths = json.loads(args.paths.read_text(encoding="utf-8"))

@@ -1,9 +1,11 @@
 """Tests for turning OpenStreetMap walkways into path points and edges."""
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from .osm_import import (
     _format_edge,
@@ -11,9 +13,11 @@ from .osm_import import (
     append_entries,
     build_network,
     edge_features,
+    fetch_elevations,
     inside,
     is_walkable_road,
     is_walkway,
+    main,
     new_entries,
     simplify,
 )
@@ -159,6 +163,86 @@ class NetworkTests(TestCase):
 
 
 class OutputTests(TestCase):
+    def test_elevation_batches_match_requested_points(self):
+        points = [(42.0 + index / 10000, -73.0) for index in range(101)]
+        responses = [
+            {"results": [{"elevation": 10.0}] * 100},
+            {"results": [{"elevation": 11.0}]},
+        ]
+        with patch("locations.osm_import._get_json", side_effect=responses) as request:
+            with patch("locations.osm_import.time.sleep") as sleep:
+                elevations = fetch_elevations(points)
+        self.assertEqual(elevations, [10.0] * 100 + [11.0])
+        self.assertEqual(request.call_count, 2)
+        sleep.assert_called_once()
+
+    def test_no_elevation_request_when_network_has_no_points(self):
+        with patch("locations.osm_import._get_json") as request:
+            self.assertEqual(fetch_elevations([]), [])
+        request.assert_not_called()
+
+    def test_elevation_response_must_match_batch_length(self):
+        for payload in ({}, {"results": None}, {"results": []}, {"results": [1, 2]}):
+            with self.subTest(payload=payload):
+                with patch("locations.osm_import._get_json", return_value=payload):
+                    with self.assertRaisesRegex(ValueError, "results for 1 points"):
+                        fetch_elevations([(42.0, -73.0)])
+
+    def test_elevation_response_rejects_missing_or_nonfinite_values(self):
+        for value in (None, True, "10", math.nan, math.inf, -math.inf):
+            with self.subTest(value=value):
+                with patch(
+                    "locations.osm_import._get_json",
+                    return_value={"results": [{"elevation": value}]},
+                ):
+                    with self.assertRaisesRegex(ValueError, "Invalid elevation.*index 0"):
+                        fetch_elevations([(42.0, -73.0)])
+
+    def test_elevation_response_rejects_non_object_entries(self):
+        with patch("locations.osm_import._get_json", return_value={"results": [None]}):
+            with self.assertRaisesRegex(ValueError, "Invalid elevation"):
+                fetch_elevations([(42.0, -73.0)])
+
+    def test_new_entries_require_one_elevation_per_network_node(self):
+        nodes = [(1, (42.0, -73.0)), (2, (42.0, -73.001))]
+        with self.assertRaisesRegex(ValueError, "Expected 2 elevations, received 1"):
+            new_entries({}, {}, nodes, [], [10.0])
+
+    def test_new_entries_reject_edge_with_missing_network_endpoint(self):
+        nodes = [(1, (42.0, -73.0))]
+        edges = [{"from": 1, "to": 2, "distance": 10.0, "features": edge_features({})}]
+        with self.assertRaisesRegex(ValueError, "unnumbered OSM node: 2"):
+            new_entries({}, {}, nodes, edges, [10.0])
+
+    def test_cli_keeps_both_data_files_when_elevation_fetch_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            locations_path = root / "locations.json"
+            paths_path = root / "paths.json"
+            osm_path = root / "osm.json"
+            kml_path = root / "map.kml"
+            original_locations = '{"N001": {"id": "N001"}}\n'
+            original_paths = '{}\n'
+            locations_path.write_text(original_locations, encoding="utf-8")
+            paths_path.write_text(original_paths, encoding="utf-8")
+            osm_path.write_text("{}", encoding="utf-8")
+            kml_path.write_text("<kml/>", encoding="utf-8")
+            with (
+                patch("locations.osm_import.read_areas", return_value={"Campus": SQUARE}),
+                patch(
+                    "locations.osm_import.build_network",
+                    return_value=([(1, (42.0, -73.0))], []),
+                ),
+                patch("locations.osm_import.fetch_elevations", side_effect=ValueError("missing")),
+            ):
+                self.assertEqual(
+                    main(["osm_import", str(kml_path), str(locations_path), str(paths_path),
+                          "--osm-file", str(osm_path)]),
+                    1,
+                )
+            self.assertEqual(locations_path.read_text(encoding="utf-8"), original_locations)
+            self.assertEqual(paths_path.read_text(encoding="utf-8"), original_paths)
+
     def test_new_ids_follow_existing_ones_and_append_keeps_old_text(self):
         locations = {"N007?": {"id": "N007?", "coordinates": [0.0, 0.0], "elevation": 0.0}}
         paths = {"E0002": {}}
